@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Prismo Together</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <main id="signIn" class="signin" hidden>
+    <div class="signin-card">
+      <p class="eyebrow">Prismo Together · local pilot</p>
+      <h1>Make room for the plans that matter.</h1>
+      <p>Sign in to see your private Home and the space you choose to share.</p>
+      <form id="loginForm">
+        <label for="username">Username</label><input id="username" name="username" autocomplete="username" required>
+        <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Sign in</button>
+      </form>
+      <small>This pilot runs only on this computer. Accounts are created locally by the owner.</small>
+    </div>
+  </main>
+  <div id="workspace" class="workspace" hidden>
+    <aside class="rail">
+      <div class="brand">Prismo <span>Together</span></div>
+      <div class="rail-sub">Planning with care</div>
+      <nav id="navigation" aria-label="Sections">
+        <button type="button" data-page="today" class="active">Today</button>
+        <button type="button" data-page="kids">Kids</button>
+        <button type="button" data-page="home">Home</button>
+        <button type="button" data-page="us">Us</button>
+        <button type="button" data-page="decisions">Decisions</button>
+        <button type="button" data-page="mine">My Home <span class="private-mark">Private</span></button>
+      </nav>
+      <p class="rail-foot">Only items deliberately created in Together are visible to both accounts.</p>
+    </aside>
+    <main class="content">
+      <header class="topbar"><div><p id="area" class="eyebrow">Shared space</p><h1 id="pageTitle">Today</h1><p id="pageDescription"></p></div><div class="account"><strong id="userName"></strong><button id="signOut" type="button">Sign out</button></div></header>
+      <div id="pilotBanner" class="banner"></div>
+      <div id="sectionGuide" class="guide" hidden></div>
+      <div class="toolbar"><button id="newItem" class="primary" type="button">Add to Together</button><span id="itemCount"></span></div>
+      <div id="items" class="items"></div>
+    </main>
+  </div>
+  <dialog id="itemDialog">
+    <form id="itemForm" class="dialog-body">
+      <h2>Add a plan or note</h2>
+      <p id="sharingHint"></p>
+      <label for="scope">Visible to</label><select id="scope" name="scope"><option value="shared">Both of us · Together</option><option value="private">Only me · My Home</option></select>
+      <label for="section">Section</label><select id="section" name="section"><option value="kids">Kids</option><option value="home">Home</option><option value="us">Us</option></select>
+      <label for="kind">What is this?</label><select id="kind" name="kind"><option value="proposal">A proposal that needs agreement</option><option value="question">A question</option><option value="update">An update for information</option><option value="task">A task</option><option value="event">A calendar item</option><option value="checkin">A check-in</option></select>
+      <label for="title">Short title</label><input id="title" name="title" maxlength="120" required>
+      <label for="body">Details</label><textarea id="body" name="body" maxlength="2000" rows="5"></textarea>
+      <label for="dueDate">Date, if known</label><input id="dueDate" name="due_date" type="date">
+      <div class="dialog-actions"><button id="itemCancel" type="button">Cancel</button><button class="primary" type="submit">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="replyDialog">
+    <form id="replyForm" class="dialog-body">
+      <h2 id="replyTitle">Respond</h2>
+      <p id="replyHint"></p>
+      <label for="replyNote">Your note</label><textarea id="replyNote" maxlength="1000" rows="4"></textarea>
+      <div class="dialog-actions"><button id="replyCancel" type="button">Cancel</button><button class="primary" type="submit">Save response</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

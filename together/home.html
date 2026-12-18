@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071b24"><title>Together · Prismo Home</title>
+  <link rel="stylesheet" href="/home.css"><script src="/home.js" defer></script>
+</head><body>
+  <main>
+    <section id="login" class="panel" hidden>
+      <p class="eyebrow">PRISMO HOME / TOGETHER</p><h1>Together</h1>
+      <p>A shared place to coordinate the children's days and make decisions together.</p>
+      <form id="loginForm"><label>Username<input name="username" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Sign in</button></form>
+      <details class="purpose"><summary>What Together shares</summary>
+        <p>Each parent chooses what to share. Neither parent gets hidden access to the other's accounts, location, browsing, or private Prismo Home records. Shared plans show who posted and who answered.</p>
+        <p>Joining is your choice. Together does not send invitations or messages on anyone's behalf.</p>
+        <p class="finePrint">This is a local pilot. House hosting and a parent-controlled stop switch are still being designed.</p></details>
+      <details id="recoverPanel"><summary>Forgot password?</summary>
+        <p>See the hint you saved, or use your one-use backup code to choose a new password.</p>
+        <form id="hintForm"><label>Username<input name="username" autocomplete="username" required></label>
+          <button>Show my hint</button></form><p id="hintResult" role="status"></p>
+        <form id="recoverForm"><label>Username<input name="username" autocomplete="username" required></label>
+          <label>Backup code<input name="code" autocomplete="off" required></label>
+          <label>New password<input name="password" type="password" minlength="15" autocomplete="new-password" required></label>
+          <label>Repeat new password<input name="again" type="password" minlength="15" autocomplete="new-password" required></label>
+          <button>Reset password</button></form><p id="recoverStatus" role="status"></p>
+        <p class="finePrint">No backup code? On host machine, the account owner can use the local reset command in the Together instructions.</p>
+      </details>
+      <details><summary>Parent Two joining for the first time?</summary>
+        <p>Ask Parent One for a one-use invitation code. Choose your own password here; no message is sent for you.</p>
+        <form id="joinForm"><label>Invitation code<input name="code" autocomplete="off" required></label>
+          <label>Your name<input name="display_name" maxlength="80" autocomplete="name" required></label>
+          <label>Your password<input name="password" type="password" minlength="15" autocomplete="new-password" required></label>
+          <label>Repeat password<input name="again" type="password" minlength="15" autocomplete="new-password" required></label>
+          <button>Join Together</button></form></details>
+    </section>
+    <section id="app" hidden>
+      <nav id="adultNav" class="workspaceRail" aria-label="Together sections">
+        <div class="railBrand">TOGETHER <span>／ HOME</span></div>
+        <a class="railItem" href="#calendar" data-view="calendar" aria-current="page">Calendar</a>
+        <a class="railItem" href="#schedulingSection" data-view="scheduling">Scheduling</a>
+        <a class="railItem" href="#mealsSection" data-view="meals">Meals</a>
+        <a class="railItem" href="#postsSection" data-view="messages">Messages</a>
+        <a class="railItem" href="#familyRecordsSection" data-view="essentials">Essentials</a>
+        <a class="railItem" href="#archiveSection" data-view="more">More</a>
+      </nav>
+      <header class="mast"><p class="eyebrow">HOME / TOGETHER</p>
+        <div class="top"><h1>Our days, in one place</h1><button id="logout">Sign out</button></div>
+        <p id="status" role="status" hidden></p></header>
+      <p id="sharedNote" class="sharedNote" hidden>Shared plans are visible to both parents. <a href="#purposeSection">See exactly what Together shares →</a></p>
+      <section id="calendar" class="panel calendar"><div class="top"><div><p class="eyebrow">OUR FAMILY CALENDAR</p>
+        <h2 id="calendarTitle"></h2><p id="calendarHint" class="calendarHint">Pick a day to see its plans and meals.</p></div><div class="controls"><button id="previous" aria-label="Previous month">←</button>
+        <button id="today">Today</button><button id="next" aria-label="Next month">→</button>
+        <button id="schedule" aria-pressed="false">Schedule</button>
+        <button id="dayView" aria-pressed="false">Day</button>
+        <button id="week" aria-pressed="false">Week</button><button id="month" aria-pressed="true">Month</button>
+        <select id="scheduleSpan" aria-label="Days in schedule" hidden><option value="1">1 day</option><option value="3">3 days</option></select>
+        <label class="jumpDate">Go to date<input id="jumpDate" type="date" aria-label="Go to date"></label></div></div>
+        <div class="profilePicker"><span>Show</span><nav id="profiles" aria-label="Calendar view"></nav></div>
+        <div id="calendarSummary" class="calendarSummary"></div>
+        <details id="calendarOptions" class="calendarOptions"><summary>Search and filter</summary>
+        <div class="calendarTools"><label>Find an event<input id="calendarSearch" type="search" placeholder="Search this calendar"></label>
+          <details id="calendarFilters"><summary>Filter calendar</summary>
+            <label><input id="filterChildOne" type="checkbox" checked> Child One</label>
+            <label><input id="filterChildTwo" type="checkbox" checked> Child Two</label>
+            <label><input id="filterMeals" type="checkbox" checked> Meals</label></details></div>
+        <div class="calendarLegend" aria-label="Calendar colors"><span class="legendSchool">School</span><span class="legendChildOne">Child One</span><span class="legendChildTwo">Child Two</span><span class="legendParenting">Parenting time</span><span class="legendMeal">Meals</span><span class="legendProposal">Needs an answer</span></div></details>
+        <div id="calendarBody" class="calendarBody"><div id="days" class="days"></div><div id="agenda" class="agenda"></div></div>
+        <div id="scheduleList" class="scheduleList" hidden></div>
+        <div class="calendarQuick"><button id="calendarAddPlan" type="button">+ Add a plan</button><button id="calendarAddMeal" type="button">+ Plan a meal</button></div></section>
+      <section id="learning" class="panel" hidden></section>
+      <div id="adult">
+        <div id="plansSection"><section id="planComposer" class="panel" hidden><div class="top"><h2>Add a plan</h2><button id="cancelPlan" type="button">Cancel</button></div>
+          <p>A shared date or task waits for the other parent's answer.</p>
+          <form id="planForm"><label>What is it?<select name="kind"><option value="event">A date or event</option>
+            <option value="task">Something to do</option>
+            <option value="meet_call">Google Meet call</option></select></label>
+            <label>Title<input name="title" maxlength="120" required placeholder="For example, school pickup"></label>
+            <label>Day<input name="day" type="date"></label>
+            <details><summary>Add time, place, or details</summary>
+              <div class="timeFields"><label>Start time<input name="start_time" type="time"></label>
+                <label>End time<input name="end_time" type="time"></label></div>
+              <label>Place or Google Meet link<input name="location" maxlength="160" placeholder="Optional, except for a Meet call"></label>
+              <label>Details<textarea name="detail" maxlength="1200" rows="3"></textarea></label></details>
+            <button>Save plan</button></form></section><p id="planStatus" role="status"></p>
+          <section class="panel"><div class="top"><div><p class="eyebrow">SHARED PLANS</p><h2>Plans and decisions</h2></div><button id="addPlan" type="button">+ Add a plan</button></div>
+            <div id="needsAnswer"></div><details id="plansDrawer"><summary>See all plans</summary><div id="plans"></div></details></section></div>
+        <section id="schedulingSection" class="panel" hidden><p class="eyebrow">WORK / VACATIONS / CHANGES</p>
+          <h2>Plan around real life</h2><p>Share a work busy block without its details, or propose a schedule change, vacation, or urgent adjustment. A request does not change the agreed calendar until both parents answer and review the plan.</p>
+          <p class="finePrint">For an emergency, use the contact method in your family plan now. Posting here alone does not notify or reach the other parent.</p>
+          <details id="scheduleComposer"><summary>+ Add availability or request</summary><form id="scheduleForm">
+            <label>What is this?<select name="type"><option value="change">Schedule change request</option><option value="vacation">Vacation request</option><option value="emergency">Urgent change request</option><option value="busy">My work or other busy time</option></select></label>
+            <label>For<select name="child"><option value="both">Both children</option><option value="child_one">Child One</option><option value="child_two">Child Two</option></select></label>
+            <div class="featureGrid"><label>First day<input name="start_day" type="date" required></label><label>Last day<input name="end_day" type="date"></label>
+              <label>Start time, if relevant<input name="start_time" type="time"></label><label>End time<input name="end_time" type="time"></label></div>
+            <div id="busyFields" hidden><label>Show the other parent<select name="share_busy"><option value="false">Nothing (my view only)</option><option value="true">Busy time only</option></select></label>
+              <label>My private note<input name="private_note" maxlength="500" placeholder="Optional; never shown to the other parent"></label></div>
+            <div id="requestFields"><label>Reason<select name="reason"><option value="work">Work schedule</option><option value="school">School or activity</option><option value="illness">Illness or care</option><option value="vacation">Vacation</option><option value="emergency">Emergency</option><option value="other">Other</option></select></label>
+              <label>Current arrangement<input name="current_plan" maxlength="500" placeholder="The agreed time or plan this affects"></label>
+              <label>Proposed arrangement<textarea name="proposed_plan" maxlength="1000" rows="3" placeholder="Who has the children, when, and what changes" required></textarea></label>
+              <div class="featureGrid"><label>Exchange place<input name="exchange_place" maxlength="160"></label><label>Driver / transport<input name="driver" maxlength="120"></label>
+                <label>Contact during trip or urgent change<input name="contact" maxlength="240"></label><label>Reply date from our plan<input name="response_due" type="date"></label></div>
+              <p class="finePrint">A reply date is a reminder, never automatic approval. Vacation notice rules come from your own agreement.</p></div>
+            <button>Save availability or request</button></form></details><p id="scheduleStatus" role="status"></p>
+          <div id="requestList"></div></section>
+        <div id="mealsSection" class="columns" hidden><section class="panel"><div class="top"><div><p class="eyebrow">MEALS</p><h2>What are we eating?</h2></div><button id="addMeal" type="button">+ Add a meal</button></div>
+          <div id="supperlistSummary" class="supperlistSummary" role="status"></div>
+          <p>Pick a day and meal below. Your own meals stay private unless you choose to share them.</p>
+          <div id="mealNeedsAnswer"></div>
+          <div class="mealWeekToolbar"><h3 id="mealWeekTitle"></h3><div id="mealWeekNav"></div></div>
+          <div id="mealWeekGrid" class="mealWeekGrid"></div>
+          <div id="mealComposer" class="composer" hidden><div class="top"><h3>Plan a meal</h3><button id="cancelMeal" type="button">Cancel</button></div>
+          <form id="mealForm"><label>Day<input name="day" type="date" required></label>
+            <label>Meal<select name="meal_slot"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option>
+              <option value="dinner" selected>Dinner</option><option value="snack">Snack</option></select></label>
+            <label>For<select name="meal_for"><option value="self">My household</option><option value="children">Child One and Child Two with me</option>
+              <option value="child_one">Child One with me</option><option value="child_two">Child Two with me</option>
+              <option value="family">Everyone together</option></select></label>
+            <label>Sharing<select name="meal_visibility"><option value="private">Only me</option>
+              <option value="shared">Both parents</option></select></label>
+            <label>What are we having?<input name="title" maxlength="120" required placeholder="For example, tacos"></label>
+            <label>Servings<input name="servings" type="number" min="1" max="40" value="4" required></label>
+            <details><summary>Add notes or grocery reminders</summary>
+              <label>Details<textarea name="detail" maxlength="1200" rows="2" placeholder="Optional notes"></textarea></label>
+              <label>Groceries to remember<textarea name="grocery_items" maxlength="1200" rows="2" placeholder="One item per line, optional"></textarea></label></details>
+            <button>Save meal</button></form></div><p id="mealStatus" role="status"></p>
+            <details id="mealDrawer"><summary>See saved meal plans</summary><div id="mealPlan"></div></details></section>
+          <section id="supperlistPanel" class="panel"><h2>My Supperlist meals</h2><p class="finePrint">Connect your own Supperlist account to see its recipes and dated meals here. Supperlist keeps the pantry, cart, and pickup details.</p>
+            <div id="supperlistActions"></div><p id="supperlistStatus" role="status"></p><div id="meals"></div>
+            <div id="storePreferences">
+            <h3>Preferred pickup store</h3><p>Choose the store for your own groceries. Each parent keeps their own retailer account.</p>
+            <form id="storeForm"><label>Store<select name="store"><option value="">Choose a store</option>
+              <option value="jewel">Jewel-Osco</option><option value="target">Target</option>
+              <option value="walmart">Walmart</option></select></label><button>Save my store</button></form>
+            <p id="storeStatus" role="status"></p><div id="storeLink"></div></div></section></div>
+        <section id="postsSection" class="panel" hidden><div class="top"><div><p class="eyebrow">MESSAGES</p><h2>From the kids</h2></div><button id="writeChild" type="button">+ Write to a child</button></div>
+        <p>Both parents see messages from the kids. A note to a child appears to them after the other parent approves it.</p>
+        <p id="messageStatus" role="status"></p><div id="posts"></div></section><section id="writeChildSection" class="panel" hidden><div class="top"><h2>Write to a child</h2><button id="cancelChildNote" type="button">Cancel</button></div>
+        <form id="postForm"><label>For<select name="child"><option value="child_one">Child One</option>
+          <option value="child_two">Child Two</option></select></label><label>Your note<textarea name="body" maxlength="600" rows="5" required></textarea></label>
+          <button>Send for the other parent's approval</button></form><p id="postStatus"></p></section>
+        <section id="notesSection" class="panel" hidden><div class="top"><div><p class="eyebrow">FOR BOTH PARENTS</p><h2>Notes to each other</h2></div><button id="writeParent" type="button">+ Write a note</button></div>
+          <div id="parentComposer" hidden><form id="parentNoteForm"><label>Type<select name="note_type"><option value="note">Note</option><option value="call_recap">Call recap (no recording)</option></select></label>
+            <label>What do you want to share?<input name="title" maxlength="108" required placeholder="For example, school update"></label>
+            <label>Message<textarea name="detail" maxlength="1200" rows="4" required></textarea></label><button>Post for both parents</button><button id="cancelParentNote" type="button">Cancel</button></form></div>
+          <p id="parentNoteStatus" role="status"></p><div id="notes"></div></section>
+        <section id="familyRecordsSection" class="panel" hidden><p class="eyebrow">TWO HOUSEHOLDS / SHARED ESSENTIALS</p><h2>Expenses, information, journal &amp; handoffs</h2>
+          <p>Choose the audience for each entry. A Google Drive or Docs link is a pointer only; the document owner still controls its Google sharing settings.</p>
+          <p id="privateRecordNotice" class="finePrint"></p>
+          <details><summary>+ Shared expense</summary><form id="expenseForm">
+            <div class="featureGrid"><label>What was it?<input name="title" maxlength="120" required></label><label>Cost in dollars<input name="amount" inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" required></label>
+              <label>Date<input name="day" type="date" required></label><label>Other parent's share (%)<input name="share_percent" type="number" min="0" max="100" value="50" required></label></div>
+            <label>Details<textarea name="body" maxlength="2000" rows="3"></textarea></label>
+            <label>Receipt in Google Drive (optional)<input name="link" type="url" maxlength="500" placeholder="https://drive.google.com/..."></label>
+            <label>Audience<select name="visibility"><option value="shared">Both parents</option><option value="private">Only me (owner-controlled host)</option></select></label>
+            <button>Save expense</button></form></details>
+          <details><summary>+ Family information</summary><form id="infoForm"><label>Type<select name="category"><option value="emergency">Emergency contact</option><option value="medical">Medical or medication</option><option value="school">School</option><option value="insurance">Insurance</option><option value="contacts">Other contact</option><option value="other">Other</option></select></label>
+            <label>Title<input name="title" maxlength="120" required></label><label>Details, instructions, and source<textarea name="body" maxlength="2000" rows="4"></textarea></label>
+            <label>Google Drive or Docs link (optional)<input name="link" type="url" maxlength="500" placeholder="https://drive.google.com/..."></label>
+            <label>Audience<select name="visibility"><option value="shared">Both parents</option><option value="private">Only me (owner-controlled host)</option></select></label><button>Save information</button></form></details>
+          <details><summary>+ Journal entry</summary><form id="journalForm"><label>Type<select name="category"><option value="moment">Moment or observation</option><option value="exchange">Exchange note (self-reported)</option></select></label>
+            <label>Title<input name="title" maxlength="120" required></label><label>Date<input name="day" type="date"></label>
+            <label>What happened?<textarea name="body" maxlength="2000" rows="4" required></textarea></label>
+            <label>Audience<select name="visibility"><option value="private">Only me (owner-controlled host)</option><option value="shared">Both parents</option></select></label><button>Save journal entry</button></form></details>
+          <details><summary>+ Exchange handoff</summary><form id="handoffForm"><label>Title<input name="title" maxlength="120" required placeholder="Friday pickup"></label>
+            <div class="featureGrid"><label>Date<input name="day" type="date" required></label><label>Time<input name="at_time" type="time"></label>
+              <label>Place<input name="place" maxlength="160" required></label><label>Belongings or medication to bring<input name="bring" maxlength="500"></label></div>
+            <label>Pickup, transport, and next action<textarea name="body" maxlength="2000" rows="3" required></textarea></label>
+            <button>Propose handoff</button></form></details>
+          <p id="familyRecordStatus" role="status"></p><div id="familyRecordList"></div></section>
+        <section id="archiveSection" class="panel" hidden><p class="eyebrow">RECORDS / HOME</p>
+          <h2>Download Together records</h2>
+          <p>Download a structured copy or open a readable report you can print or save as PDF. Each copy includes the shared records visible to you and your own private entries.</p>
+          <p class="finePrint">New expense, information, journal, handoff, and scheduling entries include their action history. Older plans and messages remain a current-state snapshot; this is not a certified record. Save files in a place you control.</p>
+          <a class="downloadButton" href="/api/home/export" download="together-export.json">Download JSON</a>
+          <a class="downloadButton" href="/api/home/report" target="_blank" rel="noopener noreferrer">Open printable report</a></section>
+        <section id="accountSection" class="panel" hidden><p class="eyebrow">YOUR ACCOUNT</p><h2>Password &amp; recovery</h2>
+          <p>Choose a short hint and make a one-use backup code. Keep the code somewhere private. You can make a new one whenever you sign in.</p>
+          <p class="finePrint">Anyone who knows your username can request the hint. Never put your password, a child’s information, or other private details in it.</p>
+          <form id="recoverySetupForm"><label>Password hint<input name="hint" maxlength="120" placeholder="A reminder only you understand"></label>
+            <label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label>
+            <button>Save hint &amp; make backup code</button></form>
+          <p id="recoverySetupStatus" role="status"></p><div id="recoveryCodeBox" hidden>
+            <strong>Your one-use backup code</strong><code id="backupCode"></code>
+            <button id="copyBackupCode" type="button">Copy code</button>
+            <p class="finePrint">This code is shown once. Making a new code replaces the old one.</p></div></section>
+        <section id="purposeSection" class="panel purposePanel" hidden><p class="eyebrow">FOR BOTH PARENTS</p>
+          <h2>Why Together exists</h2>
+          <p>Together is a shared space to make the children' schedules, meals, and everyday decisions easier to manage. It is voluntary and meant to help both parents communicate clearly.</p>
+          <div class="purposeGrid"><div><h3>What both parents can see</h3>
+            <p>Family dates selected from Prismo Home and plans a parent shares in Together. Private household meals appear only in their author's Together view. Plans show their author and status. Replies show who wrote them. A proposed plan needs the other parent's answer.</p></div>
+            <div><h3>What stays private</h3><p>Personal calendars, journals, finances, legal files, phone messages, location, browsing, and private accounts are not exposed in this shared browser view. Together does not silently post to Google Calendar or Tasks. The owner of this local computer can still access its stored data.</p></div></div>
+          <p>Messages to Child One or Child Two wait for approval from the other parent before the child can see them. Both parents can see the pending message. There are no hidden parent-to-child messages here.</p>
+          <p class="finePrint">Together is part of Prismo Home. It does not replace an agreement, court-required channel, or emergency contact method.</p></section>
+        <section id="invitePanel" class="panel" hidden><h2>Invite Parent Two</h2>
+          <p>Create a one-use code for the other parent to choose a name and password. They will see the family dates and explicitly shared plans described above. Review those sources before giving them the code. Together does not send it.</p>
+          <p class="finePrint">This browser still runs only on the host computer. The house server, pause control, and equal export are not ready for shared use.</p>
+          <button id="makeInvite">Create invitation code</button><p id="inviteCode" role="status"></p></section>
+      </div>
+    </section>
+    <p id="error" role="alert"></p>
+  </main>
+</body></html>

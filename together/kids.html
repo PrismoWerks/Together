@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#214f73"><title>My Together</title>
+  <link rel="stylesheet" href="/kids.css"><script src="/kids.js" defer></script>
+</head><body><main>
+  <section id="pair" class="card" hidden><h1>Hi! / ¡Hola!</h1>
+    <p>Ask a parent to set up this tablet. / Pídele ayuda a un padre.</p>
+    <form id="pairForm"><label>Parent pairing code<input name="code" inputmode="text" autocomplete="off" required></label>
+      <button>Connect this tablet</button></form></section>
+  <div id="app" hidden>
+    <header class="card"><p class="eyebrow">PRISMO TOGETHER</p><h1 id="greeting"></h1>
+      <p>Our week / Nuestra semana</p></header>
+    <section class="card"><div class="calendarHead"><button id="previous" aria-label="Previous week">←</button>
+      <h2 id="weekTitle"></h2><button id="next" aria-label="Next week">→</button></div>
+      <div id="days" class="days"></div><div id="agenda" class="agenda"></div></section>
+    <section class="card"><h2>Little mission / Misión pequeña ✨</h2><p id="mission"></p></section>
+    <section class="card"><h2>Draw or tell us / Dibuja o cuéntanos 🎨</h2>
+      <p>Both parents can see what you save. / Los dos padres pueden verlo.</p>
+      <canvas id="drawing" width="480" height="300" aria-label="Drawing board"></canvas>
+      <div id="colors" class="colors"></div>
+      <label class="photo">Add a photo / Agrega una foto<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <label>Words / Palabras<textarea id="words" rows="3" maxlength="600" placeholder="Tell your parents something"></textarea></label>
+      <button id="save">Save for my parents / Guardar 💌</button><p id="saveStatus" role="status"></p></section>
+    <section class="card"><h2>My notes / Mis notas</h2><div id="posts"></div></section>
+  </div><p id="error" role="alert"></p>
+</main></body></html>

@@ -1,0 +1,28 @@
+#flowTogether{margin:10px 0 24px;max-width:1120px;margin-left:auto;margin-right:auto}
+.togetherHeading{border:1px solid var(--uas-border);border-radius:5px;background:var(--uas-surface);padding:20px 22px;margin-bottom:16px}
+.togetherHeading h2{font-size:24px;line-height:1.2;margin:5px 0 8px;color:var(--uas-text)}
+.togetherHeading p:not(.flowEyebrow){color:var(--uas-muted);margin:0;max-width:65ch}
+.togetherProfiles,.togetherControls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.togetherProfiles button,.togetherControls button{border:1px solid var(--uas-border);border-radius:6px;background:var(--uas-surface);color:var(--uas-text);padding:9px 14px;cursor:pointer}
+.togetherProfiles button[aria-pressed=true],.togetherControls button[aria-pressed=true]{background:#21543d;border-color:#88b98d;color:#f6fff0}
+.togetherCalendar{margin-bottom:16px}
+.togetherControls{margin:8px 0 16px}.togetherControls strong{margin-right:auto}
+.togetherDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.togetherDay{min-height:84px;display:grid;gap:2px;align-content:start;justify-items:start;border:1px solid var(--uas-border);border-radius:6px;background:#142428;color:var(--uas-text);padding:10px;cursor:pointer}
+.togetherDay strong{font-size:22px}.togetherDay span,.togetherDay small{font-size:11px;color:var(--uas-muted)}
+.togetherDay[aria-pressed=true]{border-color:#9cd29e;background:#224a3b}.togetherDay:focus-visible{outline:3px solid #f1cd74}
+.togetherDays.month .togetherDay{min-height:62px}.togetherAgenda{margin-top:18px;border-top:1px solid var(--uas-border);padding-top:12px}
+.togetherAgenda h3{font-size:17px}.togetherEvent{display:grid;gap:3px;padding:10px 0;border-top:1px solid var(--uas-border)}
+.togetherEvent small{color:var(--uas-muted)}
+.togetherMailbox{margin-bottom:16px}.togetherPost{border-top:1px solid var(--uas-border);padding:12px 0}
+.togetherPost small{color:var(--uas-muted);text-transform:capitalize}.togetherPost p{white-space:pre-wrap;overflow-wrap:anywhere}
+.togetherPost img{display:block;max-width:min(100%,480px);max-height:300px;object-fit:contain;margin-top:8px;border-radius:6px}
+.togetherCanvas{display:block;width:min(100%,480px);height:auto;background:white;border:2px solid #567c6d;border-radius:8px;touch-action:none;margin:12px 0}
+.togetherColors{display:flex;flex-wrap:wrap;gap:6px}.togetherColors button{padding:8px;border:1px solid var(--uas-border);border-radius:5px;background:var(--uas-surface);color:var(--uas-text)}
+.togetherGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.togetherGrid .flowCard{min-width:0}
+.togetherGrid .flowCard h3{font-size:12px;color:var(--uas-muted);margin:16px 0 6px}
+.togetherGrid .flowCard :is(p,small){overflow-wrap:anywhere}
+.togetherCoverage{color:var(--uas-muted);font:11px/1.4 var(--uas-mono);margin-top:12px}
+@media(max-width:760px){.togetherGrid{grid-template-columns:1fr}}
+@media(max-width:650px){.togetherDay{min-height:68px;padding:5px}.togetherDay strong{font-size:18px}.togetherDays.month .togetherDay{min-height:54px}.togetherDay small{font-size:9px}}

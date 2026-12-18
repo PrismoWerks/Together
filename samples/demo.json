@@ -1,0 +1,15 @@
+{
+  "note": "Entirely fictional example entries. The account identifiers are fixed by the current pilot model.",
+  "accounts": [
+    {"username": "parent_one", "display_name": "Demo Parent One"},
+    {"username": "parent_two", "display_name": "Demo Parent Two"}
+  ],
+  "plans": [
+    {"author": "parent_one", "kind": "event", "title": "Library craft afternoon", "detail": "Example plan for testing", "day": "2027-01-12", "start_time": "15:00", "end_time": "16:00"},
+    {"author": "parent_two", "kind": "meal", "title": "Vegetable pasta", "detail": "Fictional dinner idea", "day": "2027-01-13", "meal_slot": "dinner", "meal_for": "self", "meal_visibility": "private"},
+    {"author": "parent_one", "kind": "note", "title": "Pack art supplies", "detail": "Example note only"}
+  ],
+  "child_posts": [
+    {"child": "child_one", "kind": "note", "body": "I drew a rocket at the library."}
+  ]
+}
