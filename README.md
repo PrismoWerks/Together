@@ -1,6 +1,6 @@
 # Together
 
-Together is a local, two parent family planning pilot. It includes a month calendar, shared plans and decisions, meal slots, child messages, schedule change and vacation requests, private or shared busy blocks, expenses, family information, journal entries, exchange handoffs, and parent scoped JSON and printable exports. Work on scheduling needs is summarized in [SCHEDULING_RESEARCH.md](SCHEDULING_RESEARCH.md).
+Together is a local, two parent family planning pilot. It includes a month calendar, shared plans and decisions, meal slots, child messages, schedule change and vacation requests, private or shared busy blocks, expenses, family information, journal entries, exchange handoffs, and parent scoped JSON and printable exports. See the [feature roadmap](FEATURE_ROADMAP.md) for the OFW comparison and Google integration order, and [scheduling research](SCHEDULING_RESEARCH.md) for the event planning needs.
 
 This repository contains source and fictional sample data. It does not contain a live family's database, credentials, messages, photos, or backups. Runtime data defaults to `~/.local/share/together/` (or `$XDG_DATA_HOME/together/`). Set `TOGETHER_DATA_DIR` to use another directory outside the checkout. The app serves on `127.0.0.1` by default.
 
