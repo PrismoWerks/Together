@@ -458,7 +458,7 @@ def main():
             print(f"The new account will be able to read {shared} existing Together items.")
             if input("Type SHARE to grant shared access: ").strip() != "SHARE":
                 parser.error("Account creation canceled.")
-        password = getpass.getpass("New password (at least 15 characters): ")
+        password = getpass.getpass("New password (at least 8 characters): ")
         again = getpass.getpass("Repeat password: ")
         if password != again:
             parser.error("Passwords did not match.")
@@ -468,7 +468,7 @@ def main():
             parser.error(str(exc))
         print("Local account created. No invitation or message was sent.")
     elif args.command == "reset-password":
-        password = getpass.getpass("New password (at least 15 characters): ")
+        password = getpass.getpass("New password (at least 8 characters): ")
         again = getpass.getpass("Repeat password: ")
         if password != again:
             parser.error("Passwords did not match.")

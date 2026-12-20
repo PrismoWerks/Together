@@ -9,8 +9,8 @@
       <p class="eyebrow">WELCOME TO TOGETHER</p><h1>Set up your account</h1>
       <p>Choose the name and password you will use to sign in. This first account stays on this computer until you invite the other parent.</p>
       <form id="setupForm"><label>Your sign-in name<input name="display_name" maxlength="80" autocomplete="username" required></label>
-        <label>Password<input name="password" type="password" minlength="15" autocomplete="new-password" required></label>
-        <label>Repeat password<input name="again" type="password" minlength="15" autocomplete="new-password" required></label>
+        <label>Password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <label>Repeat password<input name="again" type="password" minlength="8" autocomplete="new-password" required></label>
         <button>Create account</button></form><p id="setupStatus" role="status"></p>
     </section>
     <section id="login" class="panel" hidden>
@@ -29,8 +29,8 @@
           <button>Show my hint</button></form><p id="hintResult" role="status"></p>
         <form id="recoverForm"><label>Sign-in name<input name="username" maxlength="80" autocomplete="username" required></label>
           <label>Backup code<input name="code" autocomplete="off" required></label>
-          <label>New password<input name="password" type="password" minlength="15" autocomplete="new-password" required></label>
-          <label>Repeat new password<input name="again" type="password" minlength="15" autocomplete="new-password" required></label>
+          <label>New password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+          <label>Repeat new password<input name="again" type="password" minlength="8" autocomplete="new-password" required></label>
           <button>Reset password</button></form><p id="recoverStatus" role="status"></p>
         <p class="finePrint">No backup code? On host machine, the account owner can use the local reset command in the Together instructions.</p>
       </details>
@@ -38,8 +38,8 @@
         <p>Ask Parent One for a one-use invitation code. Choose your sign-in name and password here; no message is sent for you.</p>
         <form id="joinForm"><label>Invitation code<input name="code" autocomplete="off" required></label>
           <label>Your sign-in name<input name="display_name" maxlength="80" autocomplete="username" required></label>
-          <label>Your password<input name="password" type="password" minlength="15" autocomplete="new-password" required></label>
-          <label>Repeat password<input name="again" type="password" minlength="15" autocomplete="new-password" required></label>
+          <label>Your password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+          <label>Repeat password<input name="again" type="password" minlength="8" autocomplete="new-password" required></label>
           <button>Join Together</button></form></details>
     </section>
     <section id="app" hidden>

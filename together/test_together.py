@@ -77,6 +77,24 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(TogetherError):
             self.store.add_user("third", "Third", "a long test password 3")
 
+    def test_eight_character_minimum_across_account_and_reset_paths(self):
+        fresh = Store(Path(self.temp.name) / "another" / "together.sqlite")
+        with self.assertRaises(TogetherError):
+            fresh.create_first_parent("Alex", "abcdefg")
+        parent = fresh.create_first_parent("Alex", "abcdefgh")
+        self.assertIsNotNone(fresh.authenticate("Alex", "abcdefgh"))
+        with self.assertRaises(TogetherError):
+            fresh.add_user("parent_two", "Morgan", "abcdefg")
+        fresh.add_user("parent_two", "Morgan", "abcdefgh")
+        with self.assertRaises(TogetherError):
+            fresh.reset_password("parent_one", "abcdefg")
+        fresh.reset_password("parent_one", "ijklmnop")
+        code = fresh.configure_recovery(parent, "ijklmnop", "A fictional hint")
+        with self.assertRaises(TogetherError):
+            fresh.recover_password("Alex", code, "abcdefg")
+        fresh.recover_password("Alex", code, "qrstuvwx")
+        self.assertIsNotNone(fresh.authenticate("Alex", "qrstuvwx"))
+
     def test_sign_in_name_can_change_without_changing_parent_role(self):
         with self.assertRaises(TogetherError):
             self.store.change_sign_in_name(self.parent_one, "wrong password", "Alex")

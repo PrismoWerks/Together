@@ -24,8 +24,8 @@ class TogetherError(ValueError):
 
 
 def password_hash(password: str) -> str:
-    if not isinstance(password, str) or not 15 <= len(password) <= 256:
-        raise TogetherError("Use at least 15 characters for the password.")
+    if not isinstance(password, str) or not 8 <= len(password) <= 256:
+        raise TogetherError("Use at least 8 characters for the password.")
     salt = secrets.token_bytes(16)
     digest = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
     return salt.hex() + ":" + digest.hex()
