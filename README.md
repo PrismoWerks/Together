@@ -33,12 +33,12 @@ Supperlist is an optional local meal connection. Each parent must use their own 
 
 ## Prismo Home integration
 
-`integrations/home/` contains an optional desktop view adapter. `PRISMO_HOME_CHECKOUT` can explicitly select a compatible Home checkout; without it, Together uses its own SQLite store. The existing personal Home installation has not been repointed to this checkout or had its live data migrated. See [SOURCE_MIGRATION.md](SOURCE_MIGRATION.md) before attempting a cutover. The standalone demo is the supported path for trying this public source.
+`integrations/home/` contains an optional desktop view adapter. `PRISMO_HOME_CHECKOUT` can explicitly select a compatible Home checkout for read-only calendar context. Together's accounts, plans, and messages use its own SQLite store, including when Home is selected. The local Together service runs from a separate private development checkout; this public checkout is not the installed service. See [SOURCE_MIGRATION.md](SOURCE_MIGRATION.md) before moving an existing installation. The standalone demo is the supported path for trying this public source.
 
 ## Checks
 
 ```sh
-python3 -m unittest -q together.test_together together.test_home_bridge together.test_archive together.test_supperlist_connector together.test_sample_data together.test_family_features together.test_parenting_schedule
+python3 -m unittest -q together.test_together together.test_home_bridge together.test_archive together.test_supperlist_connector together.test_sample_data together.test_family_features together.test_parenting_schedule together.test_migrate_local
 ```
 
 The HTTP tests bind a loopback socket. `together/preview_parent_ui.py` is an optional GTK/WebKit visual check.

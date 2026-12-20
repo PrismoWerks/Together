@@ -49,11 +49,12 @@
         <p id="status" role="status" hidden></p></header>
       <p id="sharedNote" class="sharedNote" hidden>Shared plans are visible to both parents. <a href="#purposeSection">See exactly what Together shares →</a></p>
       <section id="calendar" class="panel calendar"><div class="top"><div><p class="eyebrow">OUR FAMILY CALENDAR</p>
-        <h2 id="calendarTitle"></h2><p id="calendarHint" class="calendarHint">Pick a day to see its plans and meals.</p></div><div class="controls"><button id="previous" aria-label="Previous month">←</button>
-        <button id="today">Today</button><button id="next" aria-label="Next month">→</button>
-        <button id="schedule" aria-pressed="false">Schedule</button>
-        <button id="dayView" aria-pressed="false">Day</button>
-        <button id="week" aria-pressed="false">Week</button><button id="month" aria-pressed="true">Month</button>
+        <h2 id="calendarTitle"></h2><p id="calendarHint" class="calendarHint">Pick a day to see its plans and meals.</p></div><div class="controls">
+        <div class="calendarSteps" role="group" aria-label="Move through dates"><button id="previous" aria-label="Previous month">←</button>
+        <button id="today">Today</button><button id="next" aria-label="Next month">→</button></div>
+        <div class="calendarModes" role="group" aria-label="Calendar layout"><button id="month" aria-pressed="true">Month</button>
+        <button id="week" aria-pressed="false">Week</button><button id="dayView" aria-pressed="false">Day</button>
+        <button id="schedule" aria-pressed="false">Schedule</button></div>
         <select id="scheduleSpan" aria-label="Days in schedule" hidden><option value="1">1 day</option><option value="3">3 days</option></select>
         <label class="jumpDate">Go to date<input id="jumpDate" type="date" aria-label="Go to date"></label></div></div>
         <div class="profilePicker"><span>Show</span><nav id="profiles" aria-label="Calendar view"></nav></div>
@@ -86,10 +87,10 @@
           <section class="panel"><div class="top"><div><p class="eyebrow">SHARED PLANS</p><h2>Plans and decisions</h2></div><button id="addPlan" type="button">+ Add a plan</button></div>
             <div id="needsAnswer"></div><details id="plansDrawer"><summary>See all plans</summary><div id="plans"></div></details></section></div>
         <section id="schedulingSection" class="panel" hidden><p class="eyebrow">WORK / VACATIONS / CHANGES</p>
-          <h2>Plan around real life</h2><p>Share a work busy block without its details, or propose a schedule change, vacation, or urgent adjustment. A request does not change the agreed calendar until both parents answer and review the plan.</p>
-          <p class="finePrint">For an emergency, use the contact method in your family plan now. Posting here alone does not notify or reach the other parent.</p>
-          <section class="rotationPanel" aria-labelledby="rotationHeading"><h3 id="rotationHeading">Regular overnight schedule</h3>
-            <p>Set the usual weekly or two-week rotation. It appears on the calendar only after the other parent agrees. One-off changes stay separate.</p>
+          <h2>Plan around real life</h2><p>Set the regular rhythm, then review changes together.</p>
+          <p class="finePrint emergencyGuidance">Emergency? Use the contact method in your family plan now. This app does not alert the other parent.</p>
+          <div class="schedulingGrid"><section class="rotationPanel" aria-labelledby="rotationHeading"><h3 id="rotationHeading">Regular overnight schedule</h3>
+            <p>Choose each overnight. It appears on the calendar after the other parent agrees.</p>
             <div id="rotationList"></div>
             <details id="rotationComposer"><summary>+ Propose a regular rotation</summary>
               <form id="rotationForm"><div class="featureGrid">
@@ -101,6 +102,8 @@
                 <div id="rotationDays" class="rotationDays"></div>
                 <button>Send rotation for agreement</button></form>
             </details><p id="rotationStatus" role="status"></p></section>
+          <section class="availabilityPanel" aria-labelledby="availabilityHeading"><h3 id="availabilityHeading">Availability &amp; changes</h3>
+            <p>Share a busy window or propose a vacation or one-off change. The agreed schedule stays in place until both parents answer.</p>
           <details id="scheduleComposer"><summary>+ Add availability or request</summary><form id="scheduleForm">
             <label>What is this?<select name="type"><option value="change">Schedule change request</option><option value="vacation">Vacation request</option><option value="emergency">Urgent change request</option><option value="busy">My work or other busy time</option></select></label>
             <label>For<select name="child"><option value="both">Both children</option><option value="child_one">Child One</option><option value="child_two">Child Two</option></select></label>
@@ -114,7 +117,7 @@
               <div class="featureGrid"><label>Exchange place<input name="exchange_place" maxlength="160"></label><label>Driver / transport<input name="driver" maxlength="120"></label>
                 <label>Contact during trip or urgent change<input name="contact" maxlength="240"></label><label>Reply date from our plan<input name="response_due" type="date"></label></div>
               <p class="finePrint">A reply date is a reminder, never automatic approval. Vacation notice rules come from your own agreement.</p></div>
-            <button>Save availability or request</button></form></details><p id="scheduleStatus" role="status"></p>
+            <button>Save availability or request</button></form></details><p id="scheduleStatus" role="status"></p></section></div>
           <div id="requestList"></div></section>
         <div id="mealsSection" class="columns" hidden><section class="panel"><div class="top"><div><p class="eyebrow">MEALS</p><h2>What are we eating?</h2></div><button id="addMeal" type="button">+ Add a meal</button></div>
           <div id="supperlistSummary" class="supperlistSummary" role="status"></div>

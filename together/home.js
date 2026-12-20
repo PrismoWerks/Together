@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const state={data:null,csrf:'',profile:'family',view:'calendar',day:'',mealWeek:'',
-  mode:window.matchMedia('(max-width:750px)').matches?'week':'month',
+  mode:'month',
   scheduleDays:window.matchMedia('(max-width:750px)').matches?1:3,busy:false,
   supperlist:null,supperlistLoading:false,mealRequestKey:''};
 const names={family:'Family',parent_one:'Parent One',parent_two:'Parent Two',

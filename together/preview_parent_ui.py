@@ -75,7 +75,7 @@ def check():
         $('mealPlan').textContent.includes('18:00') &&
         $('mealForm').textContent.includes('Only me') &&
         $('meals').textContent.includes('Saved recipe') &&
-        $('days').children.length===(window.innerWidth<=750?7:42) &&
+        $('days').children.length===42 &&
         $('mealWeekGrid').querySelectorAll('.mealDay').length===7 &&
         $('mealWeekGrid').textContent.includes('Child One · school lunch') &&
         !!$('supperlistActions').querySelector('a[href="http://127.0.0.1:8766/login.html"]') &&

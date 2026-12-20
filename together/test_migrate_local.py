@@ -1,0 +1,73 @@
+"""Fictional backup migration checks for the installed local service."""
+
+import os
+import sqlite3
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import patch
+
+from . import family_records, home_bridge, local_home_data, migrate_local, schedule_requests, together_plans
+from .core import Store
+from .supperlist_connector import Connector
+
+
+class LocalMigrationTests(unittest.TestCase):
+    def test_keeps_account_and_private_plan_in_new_standalone_store(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            auth = root / "legacy-auth.sqlite"
+            shared = root / "legacy-home.sqlite"
+            old_store = Store(auth)
+            Connector(old_store)
+            user_id = old_store.add_user("parent_one", "Alex", "a fictional long password")
+            with closing(old_store.db()) as db, db:
+                db.execute("UPDATE users SET username='legacy_alpha' WHERE id=?", (user_id,))
+                db.execute("INSERT INTO sessions(token_hash,user_id,csrf,expires) VALUES(?,?,?,?)",
+                           ("fictional-token-hash", user_id, "fictional-csrf", 4102444800))
+            with closing(local_home_data.database(shared)) as db:
+                family_records.ensure(db)
+                schedule_requests.ensure(db)
+                plan_id = together_plans.create(db, "parent_one", "meal", "Fictional dinner",
+                                                day="2027-01-11", meal_slot="dinner",
+                                                meal_for="child_one", meal_visibility="private")
+                group_id = together_plans.create(db, "parent_one", "meal", "Fictional group dinner",
+                                                 day="2027-01-12", meal_slot="dinner",
+                                                 meal_for="children", meal_visibility="private")
+                db.execute("PRAGMA ignore_check_constraints=ON")
+                with db:
+                    db.execute("UPDATE together_plans SET author='legacy_alpha',meal_for='legacy_child_a' WHERE id=?",
+                               (plan_id,))
+                    db.execute("UPDATE together_plans SET author='legacy_alpha',meal_for='boys' WHERE id=?",
+                               (group_id,))
+            destination = root / "together"
+            counts = migrate_local.migrate(
+                auth, shared, destination,
+                {"legacy_alpha": "parent_one", "legacy_beta": "parent_two"},
+                {"legacy_child_a": "child_one", "legacy_child_b": "child_two"})
+            self.assertEqual(counts["users"], 1)
+            self.assertEqual(counts["together_plans"], 2)
+            with closing(sqlite3.connect(destination / "together.sqlite")) as db:
+                self.assertEqual(db.execute("SELECT username FROM users").fetchone()[0], "parent_one")
+                self.assertEqual(db.execute("SELECT count(*) FROM sessions").fetchone()[0], 1)
+            with patch.dict(os.environ, XDG_DATA_HOME=str(root)), patch.object(home_bridge, "_source", return_value={}):
+                first = home_bridge.snapshot("parent_one")
+                second = home_bridge.snapshot("parent_two")
+                child = home_bridge.child_snapshot("child_one")
+            self.assertEqual({row["title"] for row in first["plans"]},
+                             {"Fictional dinner", "Fictional group dinner"})
+            self.assertEqual(second["plans"], [])
+            self.assertFalse(any(row.get("title") == "Fictional dinner" for row in child["calendar"]))
+            with closing(local_home_data.database(destination / "home_shared.sqlite")) as db:
+                self.assertEqual(set(map(tuple, db.execute("SELECT author,meal_for FROM together_plans"))),
+                                 {("parent_one", "child_one"), ("parent_one", "children")})
+                together_plans.create(db, "parent_two", "note", "Future fictional note")
+            with self.assertRaises(ValueError):
+                migrate_local.migrate(auth, shared, destination,
+                                      {"legacy_alpha": "parent_one", "legacy_beta": "parent_two"},
+                                      {"legacy_child_a": "child_one", "legacy_child_b": "child_two"})
+
+
+if __name__ == "__main__":
+    unittest.main()

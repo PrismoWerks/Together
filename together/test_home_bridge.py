@@ -1,14 +1,35 @@
 """Browser projections must exclude adult private Home data."""
 
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from . import home_bridge
 
 
 class HomeBridgeTests(unittest.TestCase):
+    def test_home_source_does_not_redirect_together_records(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "fictional-home"
+            source.mkdir()
+            (source / "home_link.py").write_text("def gup_readings(): return {}\n"
+                                                 "def active_sources(data): return data\n")
+            (source / "home_data.py").write_text("def database(): raise AssertionError('Wrong store')\n")
+            env = {**os.environ, "PRISMO_HOME_CHECKOUT": str(source),
+                   "XDG_DATA_HOME": str(root / "data")}
+            code = ("from together import home_bridge\n"
+                    "with home_bridge.home_data.database() as db:\n"
+                    "  assert db.execute('SELECT count(*) FROM together_plans').fetchone()[0] == 0\n"
+                    "assert home_bridge.home_data.__name__.endswith('local_home_data')\n")
+            result = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parent.parent,
+                                    env=env, capture_output=True, text=True, timeout=15)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_parent_meal_sources_and_private_plans_are_isolated(self):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, XDG_DATA_HOME=temp):
             with patch.object(home_bridge, "_source", return_value={"family": {"kids": {

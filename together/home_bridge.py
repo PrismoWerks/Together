@@ -10,17 +10,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.request import urlopen
 
-from . import family_records, parenting_schedule, schedule_requests, together_mailbox, together_plans
+from . import family_records, local_home_data as home_data, parenting_schedule, schedule_requests, together_mailbox, together_plans
 
-# Home is an explicit optional integration. A standalone checkout keeps its
-# own local records and never searches for a machine-specific Home install.
+# Home is an explicit read-only source for calendar context. Together records
+# always live in its own store, including when Home integration is enabled.
 HOME_CHECKOUT = os.environ.get("PRISMO_HOME_CHECKOUT", "")
 if HOME_CHECKOUT:
     sys.path.insert(0, str(Path(HOME_CHECKOUT).expanduser().resolve()))
-    import home_data  # type: ignore
     import home_link  # type: ignore
 else:
-    from . import local_home_data as home_data
     home_link = None
 
 
