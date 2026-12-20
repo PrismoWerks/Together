@@ -25,6 +25,7 @@ SHARED_TABLES = (
     "together_plans", "together_plan_replies", "together_meal_settings",
     "together_posts", "together_family_records", "together_family_events",
     "together_schedule_requests", "together_schedule_events",
+    "together_rotations", "together_rotation_events",
 )
 ROLE_COLUMNS = {
     "users": ("username",), "login_attempts": ("username",),
@@ -36,9 +37,12 @@ ROLE_COLUMNS = {
     "together_family_records": ("author",), "together_family_events": ("actor",),
     "together_schedule_requests": ("author", "child", "acknowledged_by", "decided_by"),
     "together_schedule_events": ("actor",),
+    "together_rotations": ("author", "decided_by"),
+    "together_rotation_events": ("actor",),
 }
 JSON_COLUMNS = {"together_family_events": ("snapshot",),
-                "together_schedule_events": ("snapshot",)}
+                "together_schedule_events": ("snapshot",),
+                "together_rotations": ("overnights",)}
 
 
 def _replace_json(value: str, roles: dict[str, str]) -> str:

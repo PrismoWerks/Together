@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from . import family_records, home_bridge, local_home_data, migrate_local, schedule_requests, together_plans
+from . import family_records, home_bridge, local_home_data, migrate_local, parenting_schedule, schedule_requests, together_plans
 from .core import Store
 from .supperlist_connector import Connector
 
@@ -35,12 +35,23 @@ class LocalMigrationTests(unittest.TestCase):
                 group_id = together_plans.create(db, "parent_one", "meal", "Fictional group dinner",
                                                  day="2027-01-12", meal_slot="dinner",
                                                  meal_for="children", meal_visibility="private")
+                rotation_id = parenting_schedule.propose(db, "parent_one", dict(
+                    effective_day="2027-01-11", weeks=1,
+                    overnights=["parent_one", "parent_two"] * 3 + ["parent_one"]))
+                parenting_schedule.respond(db, "parent_two", rotation_id, "agree")
                 db.execute("PRAGMA ignore_check_constraints=ON")
                 with db:
                     db.execute("UPDATE together_plans SET author='legacy_alpha',meal_for='legacy_child_a' WHERE id=?",
                                (plan_id,))
                     db.execute("UPDATE together_plans SET author='legacy_alpha',meal_for='boys' WHERE id=?",
                                (group_id,))
+                    db.execute("""UPDATE together_rotations SET author='legacy_alpha',
+                        decided_by='legacy_beta', overnights=? WHERE id=?""",
+                        ('["legacy_alpha","legacy_beta","legacy_alpha","legacy_beta",'
+                         '"legacy_alpha","legacy_beta","legacy_alpha"]', rotation_id))
+                    db.execute("""UPDATE together_rotation_events SET actor=CASE actor
+                        WHEN 'parent_one' THEN 'legacy_alpha' ELSE 'legacy_beta' END
+                        WHERE rotation_id=?""", (rotation_id,))
             destination = root / "together"
             counts = migrate_local.migrate(
                 auth, shared, destination,
@@ -48,6 +59,8 @@ class LocalMigrationTests(unittest.TestCase):
                 {"legacy_child_a": "child_one", "legacy_child_b": "child_two"})
             self.assertEqual(counts["users"], 1)
             self.assertEqual(counts["together_plans"], 2)
+            self.assertEqual(counts["together_rotations"], 1)
+            self.assertEqual(counts["together_rotation_events"], 2)
             with closing(sqlite3.connect(destination / "together.sqlite")) as db:
                 self.assertEqual(db.execute("SELECT username FROM users").fetchone()[0], "parent_one")
                 self.assertEqual(db.execute("SELECT count(*) FROM sessions").fetchone()[0], 1)
@@ -62,6 +75,15 @@ class LocalMigrationTests(unittest.TestCase):
             with closing(local_home_data.database(destination / "home_shared.sqlite")) as db:
                 self.assertEqual(set(map(tuple, db.execute("SELECT author,meal_for FROM together_plans"))),
                                  {("parent_one", "child_one"), ("parent_one", "children")})
+                rotation = parenting_schedule.feed(db, "parent_one")[0]
+                self.assertEqual(rotation["author"], "parent_one")
+                self.assertEqual(rotation["decided_by"], "parent_two")
+                self.assertEqual(rotation["overnights"][:2], ["parent_one", "parent_two"])
+                self.assertEqual([event["actor"] for event in rotation["events"]],
+                                 ["parent_one", "parent_two"])
+                self.assertEqual(parenting_schedule.overnights_between(db, "2027-01-11", "2027-01-12"),
+                                 [{"date": "2027-01-11", "owner": "parent_one", "rotation_id": rotation_id},
+                                  {"date": "2027-01-12", "owner": "parent_two", "rotation_id": rotation_id}])
                 together_plans.create(db, "parent_two", "note", "Future fictional note")
             with self.assertRaises(ValueError):
                 migrate_local.migrate(auth, shared, destination,
