@@ -8,9 +8,10 @@ The [AFCC guide to making a parenting plan work](https://www.afccnet.org/Resourc
 
 ## Pilot workflow now
 
+- A parent can propose a one- or two-week overnight pattern starting on a Monday. The other parent must agree before it appears on the calendar or a child's view. Later approved patterns take effect on their stated Monday; earlier patterns remain in the record. A schedule change can copy the affected agreed overnights into its current-arrangement field.
 - A parent can enter a private busy block or share only its date and time. The other parent cannot see the private note or employer. Requests list overlapping shared busy blocks and agreed Together events.
 - Change, vacation, and urgent requests include the current and proposed arrangement, affected child, dates, exchange place, driver, contact, and a parent-entered reply date. The other parent can agree or decline with an attributed response. An urgent request can be acknowledged separately from agreement. Unanswered requests stay pending.
-- Agreed requests show on the Together calendar as agreed requests. The original parenting schedule is not silently rewritten. Each parent can open a prefilled Google Calendar draft and review it before saving to their own account.
+- Agreed requests show on the Together calendar as agreed requests. The regular overnight rotation is not silently rewritten by a one-off request, so an agreed exception still needs explicit placement in the schedule. Each parent can open a prefilled Google Calendar draft and review it before saving to their own account.
 - Exchange handoffs carry time, place, transport details, belongings or medication, and an acknowledgement. Children do not see adult requests or disputes.
 
 ## Google integration to complete

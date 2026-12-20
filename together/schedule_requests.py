@@ -7,6 +7,8 @@ import sqlite3
 import time
 from datetime import date, timedelta
 
+from . import parenting_schedule
+
 PARENTS = ("parent_one", "parent_two")
 TYPES = ("busy", "change", "vacation", "emergency")
 CHILDREN = ("both", "child_one", "child_two")
@@ -158,13 +160,15 @@ def create(db: sqlite3.Connection, actor: str, payload: dict) -> tuple[int, list
         raise ValueError("A busy block only shares its time range.")
     if kind != "busy" and private_note:
         raise ValueError("Private notes belong on busy blocks.")
-    if kind == "change" and not current_plan:
-        raise ValueError("Describe the current arrangement before proposing a change.")
     if kind == "vacation" and reason == "other":
         reason = "vacation"
     if kind == "emergency" and reason == "other":
         reason = "emergency"
     ensure(db)
+    if kind == "change" and not current_plan:
+        current_plan = parenting_schedule.current_plan(db, start, end)
+        if not current_plan:
+            raise ValueError("Describe the current arrangement before proposing a change.")
     overlap = conflicts(db, actor, start, end)
     now = int(time.time())
     status = "busy" if kind == "busy" else "proposed"
@@ -238,6 +242,8 @@ def feed(db: sqlite3.Connection, viewer: str) -> list[dict]:
                       for a, action, note, snapshot, at in db.execute("""SELECT actor,action,note,snapshot,created_at
                           FROM together_schedule_events WHERE request_id=? ORDER BY id""", (row["id"],))]
         row["events"] = events
+        row["normal_overnights"] = (parenting_schedule.overnights_between(
+            db, row["start_day"], row["end_day"]) if row["type"] != "busy" else [])
         row["conflicts"] = conflicts(db, viewer, row["start_day"], row["end_day"], row["id"]) if row["type"] != "busy" else []
         result.append(row)
     return result

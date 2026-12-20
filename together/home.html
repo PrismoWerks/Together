@@ -88,6 +88,19 @@
         <section id="schedulingSection" class="panel" hidden><p class="eyebrow">WORK / VACATIONS / CHANGES</p>
           <h2>Plan around real life</h2><p>Share a work busy block without its details, or propose a schedule change, vacation, or urgent adjustment. A request does not change the agreed calendar until both parents answer and review the plan.</p>
           <p class="finePrint">For an emergency, use the contact method in your family plan now. Posting here alone does not notify or reach the other parent.</p>
+          <section class="rotationPanel" aria-labelledby="rotationHeading"><h3 id="rotationHeading">Regular overnight schedule</h3>
+            <p>Set the usual weekly or two-week rotation. It appears on the calendar only after the other parent agrees. One-off changes stay separate.</p>
+            <div id="rotationList"></div>
+            <details id="rotationComposer"><summary>+ Propose a regular rotation</summary>
+              <form id="rotationForm"><div class="featureGrid">
+                <label>First Monday<input name="effective_day" type="date" required></label>
+                <label>Repeat<select name="weeks"><option value="2">Every two weeks</option><option value="1">Every week</option></select></label></div>
+                <p class="finePrint">Choose where the children sleep each night. Exchange times and holiday exceptions belong in their own plans.</p>
+                <div class="rotationTemplates"><button id="rotationSevenSeven" type="button">7 days / 7 days</button>
+                  <button id="rotationTwoTwoThree" type="button">2-2-3</button></div>
+                <div id="rotationDays" class="rotationDays"></div>
+                <button>Send rotation for agreement</button></form>
+            </details><p id="rotationStatus" role="status"></p></section>
           <details id="scheduleComposer"><summary>+ Add availability or request</summary><form id="scheduleForm">
             <label>What is this?<select name="type"><option value="change">Schedule change request</option><option value="vacation">Vacation request</option><option value="emergency">Urgent change request</option><option value="busy">My work or other busy time</option></select></label>
             <label>For<select name="child"><option value="both">Both children</option><option value="child_one">Child One</option><option value="child_two">Child Two</option></select></label>
@@ -96,7 +109,7 @@
             <div id="busyFields" hidden><label>Show the other parent<select name="share_busy"><option value="false">Nothing (my view only)</option><option value="true">Busy time only</option></select></label>
               <label>My private note<input name="private_note" maxlength="500" placeholder="Optional; never shown to the other parent"></label></div>
             <div id="requestFields"><label>Reason<select name="reason"><option value="work">Work schedule</option><option value="school">School or activity</option><option value="illness">Illness or care</option><option value="vacation">Vacation</option><option value="emergency">Emergency</option><option value="other">Other</option></select></label>
-              <label>Current arrangement<input name="current_plan" maxlength="500" placeholder="The agreed time or plan this affects"></label>
+              <label>Current arrangement<input name="current_plan" maxlength="500" placeholder="Leave blank to use the agreed overnight rotation"></label>
               <label>Proposed arrangement<textarea name="proposed_plan" maxlength="1000" rows="3" placeholder="Who has the children, when, and what changes" required></textarea></label>
               <div class="featureGrid"><label>Exchange place<input name="exchange_place" maxlength="160"></label><label>Driver / transport<input name="driver" maxlength="120"></label>
                 <label>Contact during trip or urgent change<input name="contact" maxlength="240"></label><label>Reply date from our plan<input name="response_due" type="date"></label></div>

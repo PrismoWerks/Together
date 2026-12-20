@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from .core import SESSION_SECONDS, Store, TogetherError
-from . import archive, family_records, home_bridge, schedule_requests, supperlist_connector
+from . import archive, family_records, home_bridge, parenting_schedule, schedule_requests, supperlist_connector
 from .local_home_data import data_root
 
 
@@ -160,6 +160,7 @@ class TogetherHandler(BaseHTTPRequestHandler):
                 return self.send_json(401, {"error": "Parent sign-in required."})
             try:
                 return self.send_json(200, {"user": user, "csrf": user["csrf"],
+                                            "parent_names": self.server.store.parent_names(),
                                             "private_records_available": user["username"] == self.server.private_record_owner,
                                             **home_bridge.snapshot(user["username"])})
             except (OSError, ValueError, TypeError):
@@ -340,6 +341,16 @@ class TogetherHandler(BaseHTTPRequestHandler):
                         return self.send_json(201, {"id": request_id, "conflicts": overlap})
                     schedule_requests.respond(db, user["username"], payload.get("id"),
                                               payload.get("action"), payload.get("note", ""))
+                return self.send_json(200, {"ok": True})
+            if route in ("/api/home/rotation", "/api/home/rotation-response"):
+                if user["username"] not in ("parent_one", "parent_two"):
+                    return self.send_json(403, {"error": "Parent account required."})
+                with closing(home_bridge.home_data.database()) as db:
+                    if route == "/api/home/rotation":
+                        rotation_id = parenting_schedule.propose(db, user["username"], payload)
+                        return self.send_json(201, {"id": rotation_id})
+                    parenting_schedule.respond(db, user["username"], payload.get("id"),
+                                                payload.get("action"), payload.get("note", ""))
                 return self.send_json(200, {"ok": True})
             if route == "/api/home/supperlist/connect":
                 if user["username"] not in ("parent_one", "parent_two"):

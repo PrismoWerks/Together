@@ -15,7 +15,8 @@ from gi.repository import GLib, Gtk, WebKit2
 root = Path(__file__).resolve().parent
 day = datetime.now().astimezone().date().isoformat()
 fixture = {
-    "user": {"username": "parent_one"}, "csrf": "test-token", "source_available": True,
+    "user": {"username": "parent_one"}, "parent_names": {"parent_one": "Alex", "parent_two": "Morgan"},
+    "csrf": "test-token", "source_available": True,
     "calendar": [
         {"date": day, "title": "School day", "source": "Kids calendar", "child": ""},
         {"id": 1, "date": day, "title": "Tacos", "source": "Together", "kind": "meal", "child": "",
@@ -23,6 +24,8 @@ fixture = {
          "location": "Home"},
         {"id": 2, "date": day, "title": "Call", "source": "Together", "child": "",
          "status": "agreed", "location": "https://meet.google.com/abc-defg-hij"},
+        {"date": day, "title": "Regular overnight · Parent One", "source": "Together rotation",
+         "child": "", "status": "agreed", "owner": "parent_one"},
     ],
     "plans": [{"id": 1, "author": "parent_one", "kind": "meal", "title": "Tacos",
                "detail": "Dinner idea", "day": day, "status": "proposed",
@@ -34,6 +37,7 @@ fixture = {
                 "meals": ["school lunch"]}],
               "recipes": [{"title": "Saved recipe", "servings": 4}]},
     "posts": [],
+    "rotations": [],
 }
 html = (root / "home.html").read_text()
 html = html.replace('<link rel="stylesheet" href="/home.css">',
@@ -47,6 +51,9 @@ preview_view = os.getenv("TOGETHER_PREVIEW_VIEW", "")
 if preview_view in {"meals", "messages", "scheduling", "essentials", "more"}:
     html = html.replace("</body>",
         f"<script>setTimeout(()=>showView('{preview_view}',false),220)</script></body>")
+if os.getenv("TOGETHER_PREVIEW_ROTATION") == "1":
+    html = html.replace("</body>",
+        "<script>setTimeout(()=>{document.getElementById('rotationComposer').open=true},260)</script></body>")
 preview_mode = os.getenv("TOGETHER_PREVIEW_MODE", "")
 if preview_mode in {"schedule", "day", "week", "month"}:
     html = html.replace("</body>",
@@ -105,6 +112,21 @@ def check():
       const schedulingTab=!$('schedulingSection').hidden &&
         $('scheduleForm').textContent.includes('Vacation request') &&
         $('scheduleForm').textContent.includes('busy time');
+      $('rotationComposer').open=true;
+      const noHorizontalOverflow=document.documentElement.scrollWidth<=window.innerWidth+2;
+      const rotationEditor=$('rotationDays').querySelectorAll('select').length===14 &&
+        $('rotationDays').textContent.includes('Alex') &&
+        $('rotationForm').elements.effective_day.value;
+      $('rotationTwoTwoThree').click();
+      const rotationTemplate=[...$('rotationDays').querySelectorAll('select')].map(select=>select.value);
+      const twoTwoThree=rotationTemplate[0]==='parent_one'&&rotationTemplate[2]==='parent_two'&&
+        rotationTemplate[7]==='parent_two'&&rotationTemplate[9]==='parent_one';
+      state.data.rotations=[{id:7,author:'parent_two',effective_day:'2027-01-11',weeks:1,
+        overnights:Array(7).fill('parent_two'),status:'proposed',events:[]}];
+      drawRotations();
+      const rotationApproval=$('rotationList').textContent.includes('Agree to rotation') &&
+        $('rotationComposer').hidden;
+      state.data.rotations=[];drawRotations();
       $('adultNav').querySelector('[data-view="essentials"]').click();
       const essentialsTab=!$('familyRecordsSection').hidden &&
         $('expenseForm').textContent.includes('Cost in dollars') &&
@@ -171,7 +193,7 @@ def check():
         !$('agenda').textContent.includes('Tacos') &&
         !$('agenda').textContent.includes('Call') &&
         $('agenda').textContent.includes('School day');
-      return JSON.stringify({ready,startsClear,addPlan,mealsTab,addMeal,messagesTab,writeNote,schedulingTab,essentialsTab,moreTab,mobileGlance,month:!!month,week,schedule:!!schedule,oneDay,dayView,jumpDate,filtered,slotPicked,recipePicked,noOtherPlanner,privateHostGuard,opensPlan,needsAnswer,child,error:$('error').textContent});
+      return JSON.stringify({ready,startsClear,addPlan,mealsTab,addMeal,messagesTab,writeNote,schedulingTab,rotationEditor:!!rotationEditor,twoTwoThree,rotationApproval,noHorizontalOverflow,essentialsTab,moreTab,mobileGlance,month:!!month,week,schedule:!!schedule,oneDay,dayView,jumpDate,filtered,slotPicked,recipePicked,noOtherPlanner,privateHostGuard,opensPlan,needsAnswer,child,error:$('error').textContent});
     })()"""
 
     def done(web, result, *_):
@@ -206,7 +228,9 @@ GLib.timeout_add_seconds(10, Gtk.main_quit)
 Gtk.main()
 assert passed == [{"ready": True, "startsClear": True, "addPlan": True,
                    "mealsTab": True, "addMeal": True, "messagesTab": True,
-                   "writeNote": True, "schedulingTab": True, "essentialsTab": True,
+                   "writeNote": True, "schedulingTab": True, "rotationEditor": True,
+                   "twoTwoThree": True, "rotationApproval": True,
+                   "noHorizontalOverflow": True, "essentialsTab": True,
                    "moreTab": True, "mobileGlance": True,
                    "month": True, "week": True, "schedule": True,
                    "oneDay": True, "dayView": True, "jumpDate": True,

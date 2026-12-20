@@ -4,7 +4,8 @@ const state={data:null,csrf:'',profile:'family',view:'calendar',day:'',mealWeek:
   mode:window.matchMedia('(max-width:750px)').matches?'week':'month',
   scheduleDays:window.matchMedia('(max-width:750px)').matches?1:3,busy:false,
   supperlist:null,supperlistLoading:false,mealRequestKey:''};
-const names={family:'Family',child_one:'Child One',child_two:'Child Two'};
+const names={family:'Family',parent_one:'Parent One',parent_two:'Parent Two',
+  child_one:'Child One',child_two:'Child Two'};
 const spanishDays={Monday:'lunes',Tuesday:'martes',Wednesday:'miércoles',Thursday:'jueves',
   Friday:'viernes',Saturday:'sábado',Sunday:'domingo'};
 function date(day){return new Date(day+'T12:00:00Z')}
@@ -98,11 +99,13 @@ function visibleEvents(){const rows=state.data?.calendar||[];
 function calendarTone(row){
   if(row.status==='proposed')return 'toneProposal';
   if(row.kind==='meal'||row.source==='Meals & pantry')return 'toneMeal';
-  if(row.source==='Parenting schedule')return 'toneParenting';
+  if(row.source==='Parenting schedule'||row.source==='Together rotation')return 'toneParenting';
   if(row.child==='child_one')return 'toneChildOne';
   if(row.child==='child_two')return 'toneChildTwo';
   return 'toneSchool';
 }
+function eventTitle(row){return row.source==='Together rotation'?
+  `Overnight with ${names[row.owner]||row.title}`:row.title}
 function scheduleCard(row,day){
   const card=button('',()=>{
     if(row.request_id){openSchedule(row.request_id);return}
@@ -110,7 +113,7 @@ function scheduleCard(row,day){
     else{state.day=day;state.mode='day';drawCalendar()}
   });
   card.className=`scheduleEvent ${calendarTone(row)}`;
-  card.append(node('strong',row.title),node('small',
+  card.append(node('strong',eventTitle(row)),node('small',
     [row.start_time,row.child,row.source].filter(Boolean).join(' · ')));
   return card;
 }
@@ -190,11 +193,16 @@ function drawCalendar(){
   $('calendarBody').hidden=schedule;$('scheduleList').hidden=!schedule;
   $('days').hidden=single;
   $('calendarBody').classList.toggle('dayMode',single);
-  const upcoming=events.filter(row=>row.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
+  const upcoming=events.filter(row=>row.date>=today()&&row.source!=='Together rotation')
+    .sort((a,b)=>a.date.localeCompare(b.date));
   const waiting=(state.data?.plans||[]).filter(row=>row.status==='proposed'&&
     row.author!==state.data?.user?.username);
   const selectedRows=events.filter(row=>row.date===state.day);
   $('calendarSummary').replaceChildren();
+  const overnight=selectedRows.find(row=>row.source==='Together rotation');
+  if(overnight){const tile=node('div','','summaryTile');
+    tile.append(node('small','Regular overnight'),node('strong',names[overnight.owner]||overnight.title));
+    $('calendarSummary').append(tile)}
   if(waiting.length&&state.profile==='family'){
     const tile=node('div','', 'summaryTile needsAnswer');
     tile.append(node('small','Needs your answer'),
@@ -202,7 +210,7 @@ function drawCalendar(){
     $('calendarSummary').append(tile);
   }else if(!selectedRows.length&&upcoming.length){
     const tile=node('div','', 'summaryTile');
-    tile.append(node('small','Next up'),button(`${label(upcoming[0].date,{month:'short',day:'numeric'})} · ${upcoming[0].title} →`,()=>{
+    tile.append(node('small','Next up'),button(`${label(upcoming[0].date,{month:'short',day:'numeric'})} · ${eventTitle(upcoming[0])} →`,()=>{
       state.day=upcoming[0].date;drawCalendar();}));
     $('calendarSummary').append(tile);
   }
@@ -211,16 +219,23 @@ function drawCalendar(){
     return;
   }
   for(let i=0;i<(single?0:month?42:7);i++){
-    const day=shift(start,i),dayEvents=events.filter(row=>row.date===day),count=dayEvents.length;
+    const day=shift(start,i),dayEvents=events.filter(row=>row.date===day);
+    const regular=dayEvents.find(row=>row.source==='Together rotation');
+    const activities=dayEvents.filter(row=>row.source!=='Together rotation');
+    const count=dayEvents.length;
     const b=button('',()=>{state.day=day;drawCalendar()});b.className=month?'day':'day weekDay';
     b.setAttribute('aria-label',label(day,{weekday:'long',month:'long',day:'numeric'})+`, ${count} plans`);
     b.setAttribute('aria-pressed',String(day===state.day));
     b.classList.toggle('outsideMonth',month&&day.slice(0,7)!==state.day.slice(0,7));
     b.classList.toggle('isToday',day===today());
     b.append(node('span',label(day,{weekday:month?'short':'long'})),node('strong',String(date(day).getUTCDate())));
-    for(const row of dayEvents.slice(0,month?2:99))b.append(node('small',
-      (!month&&row.start_time?labelTime(row.start_time)+' · ':'')+row.title,`eventChip ${calendarTone(row)}`));
-    if(count>(month?2:99))b.append(node('small',`+${count-(month?2:99)} more`,'moreEvents'));
+    if(regular)b.append(node('small',names[regular.owner]||regular.title,
+      `overnightBadge ${regular.owner==='parent_two'?'parentTwo':''}`));
+    for(const row of activities.slice(0,month?2:99))b.append(node('small',
+      (!month&&row.start_time?labelTime(row.start_time)+' · ':'')+eventTitle(row),
+      `eventChip ${calendarTone(row)}`));
+    if(activities.length>(month?2:99))b.append(node('small',
+      `+${activities.length-(month?2:99)} more`,'moreEvents'));
     $('days').append(b);
   }
   $('agenda').replaceChildren(node('h2',label(state.day,{weekday:'long',month:'long',day:'numeric'})));
@@ -232,7 +247,7 @@ function drawCalendar(){
   }
   const selected=selectedRows;
   if(!selected.length)$('agenda').append(node('p','Nothing planned for this day.'));
-  for(const row of selected){const item=node('div','', `event ${calendarTone(row)}`);item.append(node('strong',row.title),
+  for(const row of selected){const item=node('div','', `event ${calendarTone(row)}`);item.append(node('strong',eventTitle(row)),
     node('small',eventDetails(row)));
     if(row.status==='agreed'&&meetLink(row.location))item.append(joinMeet(row.location));
     if(row.source==='Together'&&Number.isInteger(row.id))item.append(button('Open plan',()=>openPlan(row)));
@@ -519,7 +534,8 @@ function draw(){
   const counts={calendar:plans.filter(row=>row.kind!=='meal'&&row.status==='proposed'&&row.author!==own).length,
     meals:plans.filter(row=>row.kind==='meal'&&row.status==='proposed'&&row.author!==own).length,
     messages:posts.filter(row=>row.state==='pending_parent'&&row.author!==own).length,
-    scheduling:(state.data.schedule_requests||[]).filter(row=>row.type!=='busy'&&row.status==='proposed'&&row.author!==own).length,
+    scheduling:(state.data.schedule_requests||[]).filter(row=>row.type!=='busy'&&row.status==='proposed'&&row.author!==own).length+
+      (state.data.rotations||[]).filter(row=>row.status==='proposed'&&row.author!==own).length,
     essentials:(state.data.family_records||[]).filter(row=>row.author!==own&&
       (row.status==='requested'||row.status==='proposed'||row.status==='payment_reported')).length};
   for(const link of document.querySelectorAll('#adultNav .railItem')){
@@ -540,13 +556,14 @@ function draw(){
       node('p','Find something blue / Busca algo azul 🔵'),
       node('small','Parent preview on an unlocked account. Tablet child access is not enabled yet.'));
   }else{
-    drawPosts();drawPlans();drawMeals();drawFamilyRecords();drawScheduleRequests();
+    drawPosts();drawPlans();drawMeals();drawFamilyRecords();drawRotations();drawScheduleRequests();
   }
   drawCalendar();
   applyView();
 }
 async function load(){
   try{state.data=await request('/api/home/state');state.csrf=state.data.csrf;
+    Object.assign(names,state.data.parent_names||{});
     if(!state.day)state.day=today();draw()}
   catch(error){if(error.status===401){$('login').hidden=false;$('app').hidden=true}
     else $('error').textContent=error.message}
@@ -696,6 +713,69 @@ function openSchedule(id){
   showView('scheduling');
   const target=$('schedule-request-'+id);
   if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true})}
+}
+function nextRotationMonday(){
+  let day=shift(monday(today()),7);
+  const latest=(state.data?.rotations||[]).filter(row=>
+    row.status==='agreed'||row.status==='superseded')
+    .map(row=>row.effective_day).sort().at(-1);
+  while(latest&&day<=latest)day=shift(day,7);
+  return day;
+}
+function renderRotationDays(preserve=true){
+  const form=$('rotationForm'),host=$('rotationDays'),weeks=Number(form.elements.weeks.value);
+  const saved=preserve?[...host.querySelectorAll('select')].map(select=>select.value):[];
+  const start=form.elements.effective_day.value||nextRotationMonday();
+  host.replaceChildren();
+  for(let i=0;i<weeks*7;i++){
+    const field=node('label'),day=shift(start,i),select=node('select');
+    field.append(node('small',`Week ${Math.floor(i/7)+1} · ${label(day,{weekday:'short',month:'short',day:'numeric'})}`));
+    select.setAttribute('aria-label',`Overnight on ${day}`);
+    for(const parent of ['parent_one','parent_two'])select.append(new Option(names[parent],parent));
+    select.value=saved[i]||((i<7)?'parent_one':'parent_two');
+    field.append(select);host.append(field);
+  }
+}
+function rotationPattern(row){
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  return Array.from({length:row.weeks},(_,week)=>
+    `Week ${week+1}: `+days.map((day,index)=>
+      `${day} ${names[row.overnights[week*7+index]]||row.overnights[week*7+index]}`).join(' · '));
+}
+function drawRotations(){
+  const host=$('rotationList'),rows=state.data?.rotations||[],own=state.data?.user?.username;
+  const pending=rows.find(row=>row.status==='proposed');
+  const approved=rows.filter(row=>row.status==='agreed'||row.status==='superseded');
+  const current=approved.find(row=>row.effective_day<=today());
+  host.replaceChildren();
+  if(!rows.length)host.append(node('p','No regular rotation has been agreed yet.'));
+  for(const row of rows.filter(item=>item.status==='proposed'||
+      (approved.includes(item)&&(item===current||item.effective_day>today())))){
+    const card=node('article','','plan');
+    card.append(node('strong',row.status==='proposed'?'Proposed rotation':
+      row.effective_day>today()?'Upcoming agreed rotation':'Current regular rotation'),
+      node('small',`Starts ${row.effective_day} · repeats every ${row.weeks} week${row.weeks===1?'':'s'} · by ${names[row.author]||row.author}`));
+    const pattern=node('div','','rotationPattern');
+    for(const line of rotationPattern(row))pattern.append(node('p',line));
+    card.append(pattern);
+    if(row.status==='proposed'){
+      card.append(node('p','The current agreed schedule stays in place until the other parent agrees.'));
+      if(row.author!==own){const actions=node('div','','planActions');
+        actions.append(actionButton('Agree to rotation','/api/home/rotation-response',
+          {id:row.id,action:'agree'}),actionButton('Decline','/api/home/rotation-response',
+          {id:row.id,action:'decline'},true));card.append(actions)}
+    }
+    const history=node('details');history.append(node('summary','Decision history'));
+    for(const entry of row.events||[])history.append(node('p',[
+      names[entry.actor]||entry.actor,entry.action,entry.note,
+      new Date(entry.created_at*1000).toLocaleString()].filter(Boolean).join(' · ')));
+    card.append(history);host.append(card);
+  }
+  $('rotationComposer').hidden=!!pending;
+  if(pending)$('rotationComposer').open=false;
+  if(!$('rotationForm').elements.effective_day.value)
+    $('rotationForm').elements.effective_day.value=nextRotationMonday();
+  renderRotationDays();
 }
 function googleCalendarDraft(row){
   const compact=day=>day.replaceAll('-','');
@@ -904,8 +984,29 @@ function updateScheduleForm(){
   for(const input of $('requestFields').querySelectorAll('input,textarea,select'))input.disabled=busy;
   for(const input of $('busyFields').querySelectorAll('input,textarea,select'))input.disabled=!busy;
   form.elements.proposed_plan.required=!busy;
-  form.elements.current_plan.required=!busy&&form.elements.type.value==='change';
+  form.elements.current_plan.required=false;
 }
+$('rotationForm').elements.weeks.onchange=()=>renderRotationDays();
+$('rotationForm').elements.effective_day.onchange=()=>renderRotationDays();
+$('rotationSevenSeven').onclick=()=>{
+  $('rotationForm').elements.weeks.value='2';renderRotationDays(false);
+};
+$('rotationTwoTwoThree').onclick=()=>{
+  const form=$('rotationForm');form.elements.weeks.value='2';renderRotationDays(false);
+  const pattern=['parent_one','parent_one','parent_two','parent_two','parent_one','parent_one','parent_one',
+    'parent_two','parent_two','parent_one','parent_one','parent_two','parent_two','parent_two'];
+  [...$('rotationDays').querySelectorAll('select')].forEach((select,index)=>select.value=pattern[index]);
+};
+$('rotationForm').onsubmit=async event=>{
+  event.preventDefault();const form=event.currentTarget;
+  const payload={effective_day:form.elements.effective_day.value,
+    weeks:Number(form.elements.weeks.value),
+    overnights:[...$('rotationDays').querySelectorAll('select')].map(select=>select.value)};
+  try{await request('/api/home/rotation','POST',payload);
+    $('rotationStatus').textContent='Sent for the other parent to review. The agreed rotation stays in place.';
+    await load()}
+  catch(error){$('rotationStatus').textContent=error.message}
+};
 $('scheduleForm').elements.type.onchange=updateScheduleForm;updateScheduleForm();
 $('scheduleForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget;
   const payload=formValues(form);payload.share_busy=payload.share_busy==='true';

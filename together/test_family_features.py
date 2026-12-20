@@ -216,6 +216,34 @@ class FamilyHttpTests(unittest.TestCase):
         self.assertIn("2027-01-15", raw.decode())
         self.assertNotIn("Employer secret", raw.decode())
 
+    def test_regular_rotation_needs_other_parent_and_csrf(self):
+        parent_one = self.login("parent_one")
+        parent_two = self.login("parent_two")
+        payload = {"effective_day": "2027-01-11", "weeks": 1,
+                   "overnights": ["parent_one"] * 7}
+        status, _, _ = self.call("POST", "/api/home/rotation", payload)
+        self.assertEqual(status, 401)
+        status, _, _ = self.call("POST", "/api/home/rotation", payload,
+                                 {"Cookie": parent_one["Cookie"]})
+        self.assertEqual(status, 403)
+        status, _, raw = self.call("POST", "/api/home/rotation", payload, parent_one)
+        self.assertEqual(status, 201)
+        rotation_id = json.loads(raw)["id"]
+        status, _, raw = self.call("GET", "/api/home/state", headers=parent_two)
+        self.assertEqual(status, 200)
+        state = json.loads(raw)
+        self.assertEqual(state["rotations"][0]["status"], "proposed")
+        self.assertFalse(any(row["source"] == "Together rotation" for row in state["calendar"]))
+        status, _, _ = self.call("POST", "/api/home/rotation-response",
+                                  {"id": rotation_id, "action": "agree"}, parent_one)
+        self.assertEqual(status, 400)
+        status, _, _ = self.call("POST", "/api/home/rotation-response",
+                                  {"id": rotation_id, "action": "agree"}, parent_two)
+        self.assertEqual(status, 200)
+        status, _, raw = self.call("GET", "/api/home/state", headers=parent_one)
+        self.assertEqual(status, 200)
+        self.assertTrue(any(row["source"] == "Together rotation" for row in json.loads(raw)["calendar"]))
+
 
 if __name__ == "__main__":
     unittest.main()

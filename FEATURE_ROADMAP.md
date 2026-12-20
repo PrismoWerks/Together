@@ -4,7 +4,7 @@ This is a functional comparison, not a copy of another app. [OurFamilyWizard's f
 
 | Family need | Together local pilot | Next useful step |
 | --- | --- | --- |
-| Shared schedule and changes | Month grid, dated plans, attributed answers, busy blocks, work/illness/vacation/urgent requests, overlap warnings | Model the repeating parenting schedule, holidays and school closures; show the exact time being replaced and where the rotation resumes |
+| Shared schedule and changes | Month grid, parent-approved one- or two-week overnight rotation, dated plans, attributed answers, busy blocks, work/illness/vacation/urgent requests, overlap warnings | Add holiday and school-closure exceptions, exchange times, and a clear return to the regular rotation after agreed changes |
 | Event planning | Event proposals, time/place, Google Meet link, reviewable Google Calendar draft | Import school flyers and email as drafts with source; assign transport and childcare; support recurrence, reminders and versioned edits |
 | Work availability | Parent-entered private or time-only busy blocks | Let each parent choose Google calendars for [FreeBusy](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query); show conflicts without titles or employer details |
 | Vacations and emergencies | Vacation and urgent requests with response state | Show the family's own notice rule, travel details they choose to share, response deadline, and separate urgent contact method; silence never changes the agreed plan |
@@ -18,7 +18,7 @@ This is a functional comparison, not a copy of another app. [OurFamilyWizard's f
 
 ## Integration order
 
-1. **Schedule truth:** A repeating baseline, holiday/vacation exceptions, and conflict cards. The current request model should keep the original agreed schedule until both parents approve a replacement. [AFCC's parenting plan guidance](https://www.afccnet.org/Resource-Center/Family-Resources/Making-your-Parenting-Plan-Work) emphasizes practical exchange and change details.
+1. **Schedule truth:** The pilot now has a parent-approved repeating overnight baseline. Add holiday/vacation exceptions, exchange details, and conflict cards tied to the exact affected time. Requests keep the regular baseline visible until a reviewed exception is represented explicitly. [AFCC's parenting plan guidance](https://www.afccnet.org/Resource-Center/Family-Resources/Making-your-Parenting-Plan-Work) emphasizes practical exchange and change details.
 2. **Google busy windows:** Separate OAuth consent for each parent and chosen calendars, using Google's [FreeBusy API](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query). The other parent sees only a busy window when that is what its owner chose to share.
 3. **Google Calendar mirror:** Each parent chooses which agreed Together events to copy to their own calendar. Store Google event IDs and versions, read back writes, and handle simultaneous edits using [incremental sync](https://developers.google.com/workspace/calendar/api/guides/sync). The current browser only opens a [draft event](https://developers.google.com/workspace/calendar/api/guides/create-events) for manual review.
 4. **Documents:** Use Google Picker and the narrow [`drive.file` scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) for selected files. A pasted Drive link does not grant the other parent access.

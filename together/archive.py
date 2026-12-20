@@ -9,7 +9,7 @@ import sqlite3
 import time
 from datetime import datetime, timezone
 
-from . import family_records, home_bridge, schedule_requests
+from . import family_records, home_bridge, parenting_schedule, schedule_requests
 
 
 def build(db: sqlite3.Connection, viewer: str) -> dict:
@@ -47,6 +47,7 @@ def build(db: sqlite3.Connection, viewer: str) -> dict:
 
     records = family_records.feed(db, viewer)
     schedules = schedule_requests.feed(db, viewer)
+    rotations = parenting_schedule.feed(db, viewer)
 
     return {
         "format": "together-home-snapshot-v2",
@@ -61,6 +62,7 @@ def build(db: sqlite3.Connection, viewer: str) -> dict:
         "posts": posts,
         "family_records": records,
         "schedule_requests": schedules,
+        "rotations": rotations,
     }
 
 
@@ -81,6 +83,8 @@ def printable(document: dict) -> bytes:
          ("type", "author", "child", "reason", "start_day", "end_day", "start_time",
           "end_time", "current_plan", "proposed_plan", "exchange_place", "driver", "contact",
           "response_due", "private_note", "status")),
+        ("Regular overnight rotations", document.get("rotations", []),
+         ("author", "effective_day", "weeks", "overnights", "status", "decided_by")),
         ("Child mailbox", document["posts"], ("author", "child", "kind", "body", "state")),
     ):
         parts.append(f"<h2>{heading}</h2>")

@@ -1,6 +1,6 @@
 # Together
 
-Together is a local, two parent family planning pilot. It includes a month calendar, shared plans and decisions, meal slots, child messages, schedule change and vacation requests, private or shared busy blocks, expenses, family information, journal entries, exchange handoffs, and parent scoped JSON and printable exports. See the [feature roadmap](FEATURE_ROADMAP.md) for the OFW comparison and Google integration order, and [scheduling research](SCHEDULING_RESEARCH.md) for the event planning needs.
+Together is a local, two parent family planning pilot. It includes a month calendar, a parent-approved one- or two-week overnight rotation, shared plans and decisions, meal slots, child messages, schedule change and vacation requests, private or shared busy blocks, expenses, family information, journal entries, exchange handoffs, and parent scoped JSON and printable exports. See the [feature roadmap](FEATURE_ROADMAP.md) for the OFW comparison and Google integration order, and [scheduling research](SCHEDULING_RESEARCH.md) for the event planning needs.
 
 This repository contains source and fictional sample data. It does not contain a live family's database, credentials, messages, photos, or backups. Runtime data defaults to `~/.local/share/together/` (or `$XDG_DATA_HOME/together/`). Set `TOGETHER_DATA_DIR` to use another directory outside the checkout. The app serves on `127.0.0.1` by default.
 
@@ -38,14 +38,14 @@ Supperlist is an optional local meal connection. Each parent must use their own 
 ## Checks
 
 ```sh
-python3 -m unittest -q together.test_together together.test_home_bridge together.test_archive together.test_supperlist_connector together.test_sample_data together.test_family_features
+python3 -m unittest -q together.test_together together.test_home_bridge together.test_archive together.test_supperlist_connector together.test_sample_data together.test_family_features together.test_parenting_schedule
 ```
 
 The HTTP tests bind a loopback socket. `together/preview_parent_ui.py` is an optional GTK/WebKit visual check.
 
 ## Current limits
 
-This is a pilot, not a hosted service or a replacement for a required communication channel. The model has fixed internal roles, and child display names are not configurable yet. It has no general sign-up, tested multi-device deployment, automatic Google sync, or verified child device pairing on hardware. Exports are snapshots of visible records, not certified or tamper-proof records.
+This is a pilot, not a hosted service or a replacement for a required communication channel. The overnight rotation is a shared baseline; it does not model exchange times, holidays, or one-off custody exceptions yet. The model has fixed internal roles, and child display names are not configurable yet. It has no general sign-up, tested multi-device deployment, automatic Google sync, or verified child device pairing on hardware. Exports are snapshots of visible records, not certified or tamper-proof records.
 
 ## Demo concept
 

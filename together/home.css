@@ -46,6 +46,16 @@ label{display:block;margin:11px 0;font-size:13px;font-weight:650;color:var(--uas
 label :is(input,textarea,select){margin-top:5px}
 .featureGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 .featureGrid>label{min-width:0}
+.rotationPanel{margin:18px 0;padding:16px;border:1px solid var(--uas-border);border-radius:5px;background:rgba(7,27,36,.58)}
+.rotationPanel h3{margin:0 0 7px}
+.rotationPanel>p{margin:6px 0;color:var(--uas-muted)}
+.rotationTemplates{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.rotationDays{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:3px 12px;margin:12px 0}
+.rotationDays label{margin:3px 0}
+.rotationDays small{display:block;color:var(--uas-muted)}
+#rotationForm>button:last-child{background:#1a5742;border-color:#49876c;color:#e2fff0}
+#rotationList{display:grid;gap:10px}
+#rotationList .plan{margin:0}
 .conflictList{margin:7px 0 12px;padding-left:20px;color:var(--uas-muted)}
 .urgentNote{border-left:3px solid var(--signal-red);padding:8px 12px;background:rgba(127,52,48,.2)}
 #requestList,#familyRecordList{display:grid;gap:12px;margin-top:18px}
@@ -117,6 +127,8 @@ details p{font-size:13px}
 .day.isToday strong{border-radius:50%;background:#1a5742;color:#fff;padding:2px 6px;justify-self:start}
 .day.outsideMonth{opacity:.56}
 .day .eventChip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 5px;border-left:3px solid var(--chip-color);border-radius:3px;background:var(--chip-bg);color:#263c3d;font-weight:650;text-align:left}
+.day .overnightBadge{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 5px;border-radius:3px;background:#dcebdc;color:#24543c;font-weight:800;text-align:left}
+.day .overnightBadge.parentTwo{background:#e2e1f2;color:#484377}
 .day .moreEvents{color:#52696a;font-weight:700;text-align:left}
 .days.month .day{min-height:79px}
 .days.weekList{display:flex;flex-direction:column;gap:5px}
@@ -124,6 +136,7 @@ details p{font-size:13px}
 .days.weekList .weekDay span{grid-column:1;grid-row:1;font-size:13px;padding-top:5px}
 .days.weekList .weekDay strong{grid-column:2;grid-row:1;font-size:23px}
 .days.weekList .weekDay .eventChip{grid-column:3;grid-row:auto;font-size:12px;white-space:normal;line-height:1.35;padding:6px 9px}
+.days.weekList .weekDay .overnightBadge{grid-column:3;grid-row:auto;font-size:12px;padding:6px 9px}
 .days.weekList .weekDay .eventChip:first-of-type{grid-row:1}
 .days.weekList .weekDay .moreEvents{grid-column:3}
 .calendarBody.dayMode{display:block}

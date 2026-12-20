@@ -8,7 +8,7 @@ import secrets
 from pathlib import Path
 
 from .core import Store
-from . import local_home_data, together_mailbox, together_plans
+from . import local_home_data, parenting_schedule, together_mailbox, together_plans
 
 
 SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "demo.json"
@@ -26,6 +26,9 @@ def seed(root: Path, sample: Path = SAMPLE) -> dict[str, str]:
         store.add_user(account["username"], account["display_name"], password)
         passwords[account["username"]] = password
     with local_home_data.database(root / "home_shared.sqlite") as db:
+        if records.get("rotation"):
+            rotation_id = parenting_schedule.propose(db, "parent_one", records["rotation"])
+            parenting_schedule.respond(db, "parent_two", rotation_id, "agree")
         for plan in records["plans"]:
             together_plans.create(db, **plan)
         for post in records["child_posts"]:

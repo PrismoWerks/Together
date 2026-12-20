@@ -139,6 +139,12 @@ class Store:
             shared = db.execute("SELECT COUNT(*) FROM items WHERE scope='shared'").fetchone()[0]
         return users, shared
 
+    def parent_names(self) -> dict[str, str]:
+        """Display names shared between the two parent accounts."""
+        with closing(self.db()) as db:
+            return {row["username"]: row["display_name"] for row in db.execute(
+                "SELECT username,display_name FROM users WHERE username IN ('parent_one','parent_two')")}
+
     def create_parent_invite(self) -> str:
         """Prepare a one-use code; the caller must authenticate Parent One first."""
         code = secrets.token_urlsafe(24)

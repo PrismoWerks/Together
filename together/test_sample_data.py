@@ -20,6 +20,7 @@ class SampleDataTests(unittest.TestCase):
             with sqlite3.connect(root / "home_shared.sqlite") as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM together_plans").fetchone()[0], 3)
                 self.assertEqual(db.execute("SELECT count(*) FROM together_posts").fetchone()[0], 1)
+                self.assertEqual(db.execute("SELECT status FROM together_rotations").fetchone()[0], "agreed")
             for name in ("together.sqlite", "home_shared.sqlite"):
                 self.assertEqual(os.stat(root / name).st_mode & 0o777, 0o600)
             with self.assertRaises(FileExistsError):
