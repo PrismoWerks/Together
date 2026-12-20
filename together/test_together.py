@@ -72,14 +72,30 @@ class StoreTests(unittest.TestCase):
 
     def test_two_account_limit_and_passwords(self):
         self.assertIsNotNone(self.store.authenticate("parent_two", "a long test password 2"))
+        self.assertIsNotNone(self.store.authenticate("parent two", "a long test password 2"))
         self.assertIsNone(self.store.authenticate("parent_two", "wrong password"))
         with self.assertRaises(TogetherError):
             self.store.add_user("third", "Third", "a long test password 3")
+
+    def test_sign_in_name_can_change_without_changing_parent_role(self):
+        with self.assertRaises(TogetherError):
+            self.store.change_sign_in_name(self.parent_one, "wrong password", "Alex")
+        with self.assertRaises(TogetherError):
+            self.store.change_sign_in_name(self.parent_one, "a long test password 1", "Parent Two")
+        self.store.change_sign_in_name(self.parent_one, "a long test password 1", "Alex")
+        user = self.store.authenticate("aLeX", "a long test password 1")
+        self.assertEqual(user["username"], "parent_one")
+        self.assertIsNone(self.store.authenticate("Parent One", "a long test password 1"))
+        code = self.store.configure_recovery(self.parent_one, "a long test password 1", "A safe hint")
+        self.assertEqual(self.store.recovery_hint("Alex"), "A safe hint")
+        self.store.recover_password("alex", code, "a replacement test password")
+        self.assertIsNotNone(self.store.authenticate("Alex", "a replacement test password"))
 
     def test_repeated_password_guesses_are_limited(self):
         for _ in range(10):
             self.assertIsNone(self.store.authenticate('parent_one', 'incorrect password'))
         self.assertIsNone(self.store.authenticate('parent_one', 'a long test password 1'))
+        self.assertIsNone(self.store.authenticate('Parent One', 'a long test password 1'))
 
     def test_password_reset_keeps_records_and_ends_existing_session(self):
         item = self.make_item(self.parent_one)
@@ -175,6 +191,13 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status, 201)
         status, _, data = self.call("GET", "/api/state", headers={"Cookie": cookie})
         self.assertEqual(data["items"][0]["title"], "A private thought")
+
+    def test_setup_status_is_closed_after_first_account(self):
+        status, _, data = self.call("GET", "/api/setup/status")
+        self.assertEqual((status, data), (200, {"needs_setup": False}))
+        status, _, _ = self.call("POST", "/api/setup", {
+            "display_name": "Alex", "password": "a long fictional password"})
+        self.assertEqual(status, 400)
 
     def test_static_assets_have_security_headers(self):
         connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=3)
@@ -385,6 +408,48 @@ class HttpTests(unittest.TestCase):
             child_cookie = headers["Set-Cookie"].split(";", 1)[0]
             _, _, child = self.call("GET", "/api/child/state", headers={"Cookie": child_cookie})
             self.assertNotIn("Tacos", str(child))
+
+
+class FirstRunHttpTests(unittest.TestCase):
+    call = HttpTests.call
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.store = Store(Path(self.temp.name) / "private" / "together.sqlite")
+        self.server = TogetherServer(("127.0.0.1", 0), self.store)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def test_browser_setup_name_login_and_account_change(self):
+        status, _, data = self.call("GET", "/api/setup/status")
+        self.assertEqual((status, data), (200, {"needs_setup": True}))
+        status, _, _ = self.call("POST", "/api/setup", {
+            "display_name": "Alex", "password": "short"})
+        self.assertEqual(status, 400)
+        status, headers, _ = self.call("POST", "/api/setup", {
+            "display_name": "Alex", "password": "a long fictional password"})
+        self.assertEqual(status, 201)
+        cookie = headers["Set-Cookie"].split(";", 1)[0]
+        self.assertEqual(self.call("GET", "/api/setup/status")[2], {"needs_setup": False})
+        self.assertEqual(self.call("POST", "/api/setup", {
+            "display_name": "Morgan", "password": "another fictional password"})[0], 400)
+        status, _, data = self.call("GET", "/api/state", headers={"Cookie": cookie})
+        self.assertEqual((status, data["user"]["username"]), (200, "parent_one"))
+        self.assertEqual(self.call("POST", "/api/home/account/name", {
+            "display_name": "Taylor", "current_password": "a long fictional password"},
+            {"Cookie": cookie})[0], 403)
+        own = {"Cookie": cookie, "X-Together-CSRF": data["csrf"]}
+        self.assertEqual(self.call("POST", "/api/home/account/name", {
+            "display_name": "Taylor", "current_password": "wrong password"}, own)[0], 400)
+        self.assertEqual(self.call("POST", "/api/home/account/name", {
+            "display_name": "Taylor", "current_password": "a long fictional password"}, own)[0], 200)
+        self.assertEqual(self.call("POST", "/api/login", {
+            "username": "Alex", "password": "a long fictional password"})[0], 401)
+        self.assertEqual(self.call("POST", "/api/login", {
+            "username": "taylor", "password": "a long fictional password"})[0], 200)
 
 
 if __name__ == "__main__":

@@ -79,7 +79,7 @@ function openPlan(row){
 async function request(path,method='GET',payload){
   const options={method,credentials:'same-origin',headers:{}};
   if(payload!==undefined){options.headers['Content-Type']='application/json';options.body=JSON.stringify(payload)}
-  if(method!=='GET'&&path!=='/api/login'&&path!=='/api/home/accept-invite')
+  if(method!=='GET'&&path!=='/api/login'&&path!=='/api/setup'&&path!=='/api/home/accept-invite')
     options.headers['X-Together-CSRF']=state.csrf;
   const response=await fetch(path,options);const data=await response.json();
   if(!response.ok)throw Object.assign(new Error(data.error||'Request failed.'),{status:response.status});
@@ -524,7 +524,8 @@ function drawPosts(){
   if(!state.data?.posts?.length)$('posts').append(node('p','No saved notes yet.'));
 }
 function draw(){
-  $('login').hidden=true;$('app').hidden=false;$('error').textContent='';
+  $('setup').hidden=true;$('login').hidden=true;$('app').hidden=false;$('error').textContent='';
+  $('signInName').textContent='You sign in as '+state.data.user.display_name+'.';
   $('status').textContent=state.data.source_available?
     '':
     'Home family sources are unavailable; saved plans and notes may still appear.';
@@ -565,12 +566,23 @@ async function load(){
   try{state.data=await request('/api/home/state');state.csrf=state.data.csrf;
     Object.assign(names,state.data.parent_names||{});
     if(!state.day)state.day=today();draw()}
-  catch(error){if(error.status===401){$('login').hidden=false;$('app').hidden=true}
+  catch(error){if(error.status===401){
+      try{const status=await request('/api/setup/status');
+        $('setup').hidden=!status.needs_setup;$('login').hidden=!!status.needs_setup;
+        $('app').hidden=true}
+      catch(statusError){$('error').textContent=statusError.message}
+    }
     else $('error').textContent=error.message}
 }
-$('loginForm').onsubmit=async event=>{event.preventDefault();const values=new FormData(event.currentTarget);
+$('setupForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
+  if(values.get('password')!==values.get('again')){
+    $('setupStatus').textContent='Passwords do not match.';return}
+  try{await request('/api/setup','POST',{display_name:values.get('display_name'),
+    password:values.get('password')});form.reset();await load()}
+  catch(error){$('setupStatus').textContent=error.message}};
+$('loginForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
   try{await request('/api/login','POST',{username:values.get('username'),password:values.get('password')});
-    event.currentTarget.reset();await load()}catch(error){$('error').textContent=error.message}};
+    form.reset();await load()}catch(error){$('error').textContent=error.message}};
 $('recoverPanel').ontoggle=()=>{
   if(!$('recoverPanel').open)return;
   const username=$('loginForm').elements.username.value.trim();
@@ -580,52 +592,57 @@ $('hintForm').onsubmit=async event=>{event.preventDefault();const values=new For
   try{const result=await request('/api/recovery/hint','POST',{username:values.get('username')});
     $('hintResult').textContent=result.hint?`Your hint: ${result.hint}`:'No hint has been saved for this username.'}
   catch(error){$('hintResult').textContent=error.message}};
-$('recoverForm').onsubmit=async event=>{event.preventDefault();const values=new FormData(event.currentTarget);
+$('recoverForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
   if(values.get('password')!==values.get('again')){
     $('recoverStatus').textContent='Passwords do not match.';return}
   try{await request('/api/recovery/reset','POST',{username:values.get('username'),
     code:values.get('code'),password:values.get('password')});
     $('loginForm').elements.username.value=values.get('username');
-    event.currentTarget.reset();
+    form.reset();
     $('recoverStatus').textContent='Password changed. Sign in above. Your backup code has been used; make a new one after signing in.'}
   catch(error){$('recoverStatus').textContent=error.message}};
-$('recoverySetupForm').onsubmit=async event=>{event.preventDefault();const values=new FormData(event.currentTarget);
+$('recoverySetupForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
   $('recoveryCodeBox').hidden=true;$('backupCode').textContent='';
   try{const result=await request('/api/home/recovery','POST',{
     current_password:values.get('current_password'),hint:values.get('hint')});
-    event.currentTarget.elements.current_password.value='';
+    form.elements.current_password.value='';
     $('backupCode').textContent=result.code;$('recoveryCodeBox').hidden=false;
     $('recoverySetupStatus').textContent='Hint saved. Save this new backup code now; the previous one no longer works.'}
   catch(error){$('recoverySetupStatus').textContent=error.message}};
+$('nameForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
+  try{await request('/api/home/account/name','POST',{
+    display_name:values.get('display_name'),current_password:values.get('current_password')});
+    form.reset();$('nameStatus').textContent='Sign-in name saved.';await load()}
+  catch(error){$('nameStatus').textContent=error.message}};
 $('copyBackupCode').onclick=async()=>{
   try{await navigator.clipboard.writeText($('backupCode').textContent);
     $('recoverySetupStatus').textContent='Backup code copied. Keep it somewhere private.'}
   catch{$('recoverySetupStatus').textContent='Select and copy the code shown above.'}
 };
-$('joinForm').onsubmit=async event=>{event.preventDefault();const values=new FormData(event.currentTarget);
+$('joinForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
   if(values.get('password')!==values.get('again')){
     $('error').textContent='Passwords do not match.';return}
   try{await request('/api/home/accept-invite','POST',{code:values.get('code'),display_name:values.get('display_name'),password:values.get('password')});
-    event.currentTarget.reset();await load()}catch(error){$('error').textContent=error.message}};
+    form.reset();await load()}catch(error){$('error').textContent=error.message}};
 $('makeInvite').onclick=async()=>{try{const invite=await request('/api/home/invite','POST',{});
     $('inviteCode').textContent=`Code: ${invite.code} · valid for 24 hours. Give this to Parent Two directly.`}
   catch(error){$('inviteCode').textContent=error.message}};
-$('postForm').onsubmit=async event=>{event.preventDefault();const values=new FormData(event.currentTarget);
+$('postForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
   try{await request('/api/home/parent-post','POST',{child:values.get('child'),body:values.get('body')});
-    event.currentTarget.reset();$('writeChildSection').hidden=true;
+    form.reset();$('writeChildSection').hidden=true;
     $('messageStatus').textContent='Saved. The other parent can review it before the child sees it.';await load()}
   catch(error){$('postStatus').textContent=error.message}};
-$('parentNoteForm').onsubmit=async event=>{event.preventDefault();const values=new FormData(event.currentTarget);
+$('parentNoteForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
   const recap=values.get('note_type')==='call_recap';
   try{await request('/api/home/plan','POST',{kind:'note',
     title:recap?'Call recap: '+String(values.get('title')).trim():values.get('title'),
     detail:values.get('detail')});
-    event.currentTarget.reset();$('parentComposer').hidden=true;
+    form.reset();$('parentComposer').hidden=true;
     $('parentNoteStatus').textContent=recap?
       'Call recap posted. The other parent can reply or correct it; this is not an agreement.':
       'Note posted for both parents.';await load()}
   catch(error){$('parentNoteStatus').textContent=error.message}};
-$('mealForm').onsubmit=async event=>{event.preventDefault();const values=new FormData(event.currentTarget);
+$('mealForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
   const privateConnected=state.supperlist?.connected&&values.get('meal_visibility')==='private';
   try{if(privateConnected){
       if(state.supperlist.error)throw new Error(state.supperlist.error);
@@ -636,7 +653,7 @@ $('mealForm').onsubmit=async event=>{event.preventDefault();const values=new For
           audience:values.get('meal_for'),visibility:'private',recipe_id:'',
           servings:Number(values.get('servings')),
           detail:values.get('detail'),grocery_items:values.get('grocery_items')}});
-      state.mealRequestKey='';event.currentTarget.reset();$('mealComposer').hidden=true;
+      state.mealRequestKey='';form.reset();$('mealComposer').hidden=true;
       $('mealStatus').textContent='Private meal saved in Supperlist.';
       await loadSupperlist();return;
     }
@@ -644,7 +661,7 @@ $('mealForm').onsubmit=async event=>{event.preventDefault();const values=new For
     day:values.get('day'),meal_slot:values.get('meal_slot'),meal_for:values.get('meal_for'),
     meal_visibility:values.get('meal_visibility'),detail:values.get('detail'),
     grocery_items:values.get('grocery_items')});
-    event.currentTarget.reset();$('mealComposer').hidden=true;
+    form.reset();$('mealComposer').hidden=true;
     $('mealStatus').textContent=values.get('meal_visibility')==='private'?
       'Meal saved privately in Together. Connect Supperlist to save future private meals there.':
       'Shared meal proposal saved in Together for both parents.';
@@ -657,7 +674,7 @@ $('storeForm').onsubmit=async event=>{event.preventDefault();const values=new Fo
   try{await request('/api/home/meal-store','POST',{store:values.get('store')});
     $('storeStatus').textContent='Your preferred store was saved in Home.';await load()}
   catch(error){$('storeStatus').textContent=error.message}};
-$('planForm').onsubmit=async event=>{event.preventDefault();const values=new FormData(event.currentTarget);
+$('planForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,values=new FormData(form);
   const selectedKind=String(values.get('kind'));
   const meet=selectedKind==='meet_call';
   const kind=meet?'event':selectedKind;
@@ -668,7 +685,7 @@ $('planForm').onsubmit=async event=>{event.preventDefault();const values=new For
   try{await request('/api/home/plan','POST',{kind,title,
     detail:values.get('detail'),day:values.get('day'),start_time:values.get('start_time'),
     end_time:values.get('end_time'),location:meet?meetLink(values.get('location')):values.get('location')});
-    event.currentTarget.reset();$('planComposer').hidden=true;
+    form.reset();$('planComposer').hidden=true;
     $('plansDrawer').open=true;
     $('planStatus').textContent='Plan saved, waiting for the other parent’s answer.';
     await load()}catch(error){$('planStatus').textContent=error.message}};

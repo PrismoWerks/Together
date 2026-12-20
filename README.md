@@ -18,14 +18,13 @@ The sample command prints random passwords once. Open `http://127.0.0.1:8767/`. 
 
 ## Start your own household
 
-Choose an empty private data directory, then create the first parent account with your own display name:
+Choose an empty private data directory and start the service:
 
 ```sh
-TOGETHER_DATA_DIR="$HOME/.local/share/together" python3 -m together.server add-user parent_one "Your name"
 TOGETHER_DATA_DIR="$HOME/.local/share/together" python3 -m together.server serve
 ```
 
-The first parent creates a one-use invitation in the app. The other parent chooses their display name and password when accepting. `parent_one` and `parent_two` are internal roles; the current pilot supports two parent accounts and two child slots, `child_one` and `child_two`. Child-facing labels still use those generic slots. Do not commit a household's names or data to this repository. Check the audience shown on every entry before saving.
+Open `http://127.0.0.1:8767/` and choose a sign-in name and password in the setup screen. There is no default password. The first parent creates a one-use invitation in the app. The other parent chooses their display name and password when accepting. An existing parent can sign in with their saved display name or internal role, then change their sign-in name under **More → Sign-in & recovery**. `parent_one` and `parent_two` remain internal roles; the current pilot supports two parent accounts and two child slots, `child_one` and `child_two`. Child-facing labels still use those generic slots. Do not commit a household's names or data to this repository. Check the audience shown on every entry before saving.
 
 Google Calendar links open reviewable event drafts; they do not write events automatically. Google Drive and Docs links are pointers and do not change the document's sharing permissions. Automatic Calendar or Tasks sync, independent Google connections for both parents, reliable emergency notification, and remote hosting are not implemented. Urgent requests require the contact method in the family's own plan.
 

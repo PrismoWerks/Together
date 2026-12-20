@@ -15,7 +15,8 @@ from gi.repository import GLib, Gtk, WebKit2
 root = Path(__file__).resolve().parent
 day = datetime.now().astimezone().date().isoformat()
 fixture = {
-    "user": {"username": "parent_one"}, "parent_names": {"parent_one": "Alex", "parent_two": "Morgan"},
+    "user": {"username": "parent_one", "display_name": "Alex"},
+    "parent_names": {"parent_one": "Alex", "parent_two": "Morgan"},
     "csrf": "test-token", "source_available": True,
     "calendar": [
         {"date": day, "title": "School day", "source": "Kids calendar", "child": ""},
@@ -47,6 +48,17 @@ stub = ("window.fetch=async()=>({ok:true,status:200,json:async()=> (" +
         json.dumps(fixture) + ")});")
 html = html.replace("</body>", "<script>" + stub + "</script><script>" +
                     (root / "home.js").read_text() + "</script></body>")
+html = html.replace("</body>", """<script>setTimeout(()=>{
+  const login=document.getElementById('loginForm');
+  login.elements.username.value='Alex';
+  login.elements.password.value='a fictional long password';
+  login.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+  const setup=document.getElementById('setupForm');
+  setup.elements.display_name.value='Taylor';
+  setup.elements.password.value='a fictional long password';
+  setup.elements.again.value='a fictional long password';
+  setup.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+},150)</script></body>""")
 preview_view = os.getenv("TOGETHER_PREVIEW_VIEW", "")
 if preview_view in {"meals", "messages", "scheduling", "essentials", "more"}:
     html = html.replace("</body>",
@@ -96,6 +108,9 @@ def check():
       const startsClear=!$('calendar').hidden && !$('plansSection').hidden &&
         $('mealsSection').hidden && $('postsSection').hidden && $('archiveSection').hidden &&
         $('planComposer').hidden && $('mealComposer').hidden;
+      const authReset=!$('loginForm').elements.username.value &&
+        !$('setupForm').elements.display_name.value &&
+        $('signInName').textContent.includes('Alex');
       $('calendarAddPlan').click();
       const addPlan=!$('planComposer').hidden && $('planForm').elements.day.value===today();
       $('cancelPlan').click();
@@ -193,7 +208,7 @@ def check():
         !$('agenda').textContent.includes('Tacos') &&
         !$('agenda').textContent.includes('Call') &&
         $('agenda').textContent.includes('School day');
-      return JSON.stringify({ready,startsClear,addPlan,mealsTab,addMeal,messagesTab,writeNote,schedulingTab,rotationEditor:!!rotationEditor,twoTwoThree,rotationApproval,noHorizontalOverflow,essentialsTab,moreTab,mobileGlance,month:!!month,week,schedule:!!schedule,oneDay,dayView,jumpDate,filtered,slotPicked,recipePicked,noOtherPlanner,privateHostGuard,opensPlan,needsAnswer,child,error:$('error').textContent});
+      return JSON.stringify({ready,startsClear,authReset,addPlan,mealsTab,addMeal,messagesTab,writeNote,schedulingTab,rotationEditor:!!rotationEditor,twoTwoThree,rotationApproval,noHorizontalOverflow,essentialsTab,moreTab,mobileGlance,month:!!month,week,schedule:!!schedule,oneDay,dayView,jumpDate,filtered,slotPicked,recipePicked,noOtherPlanner,privateHostGuard,opensPlan,needsAnswer,child,error:$('error').textContent});
     })()"""
 
     def done(web, result, *_):
@@ -226,7 +241,7 @@ view.connect("load-changed", loaded)
 view.load_html(html, "https://local.test/")
 GLib.timeout_add_seconds(10, Gtk.main_quit)
 Gtk.main()
-assert passed == [{"ready": True, "startsClear": True, "addPlan": True,
+assert passed == [{"ready": True, "startsClear": True, "authReset": True, "addPlan": True,
                    "mealsTab": True, "addMeal": True, "messagesTab": True,
                    "writeNote": True, "schedulingTab": True, "rotationEditor": True,
                    "twoTwoThree": True, "rotationApproval": True,

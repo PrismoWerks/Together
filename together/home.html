@@ -5,10 +5,18 @@
   <link rel="stylesheet" href="/home.css"><script src="/home.js" defer></script>
 </head><body>
   <main>
+    <section id="setup" class="panel" hidden>
+      <p class="eyebrow">WELCOME TO TOGETHER</p><h1>Set up your account</h1>
+      <p>Choose the name and password you will use to sign in. This first account stays on this computer until you invite the other parent.</p>
+      <form id="setupForm"><label>Your sign-in name<input name="display_name" maxlength="80" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" minlength="15" autocomplete="new-password" required></label>
+        <label>Repeat password<input name="again" type="password" minlength="15" autocomplete="new-password" required></label>
+        <button>Create account</button></form><p id="setupStatus" role="status"></p>
+    </section>
     <section id="login" class="panel" hidden>
       <p class="eyebrow">PRISMO HOME / TOGETHER</p><h1>Together</h1>
       <p>A shared place to coordinate the children's days and make decisions together.</p>
-      <form id="loginForm"><label>Username<input name="username" autocomplete="username" required></label>
+      <form id="loginForm"><label>Sign-in name<input name="username" maxlength="80" autocomplete="username" required></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
         <button>Sign in</button></form>
       <details class="purpose"><summary>What Together shares</summary>
@@ -17,9 +25,9 @@
         <p class="finePrint">This is a local pilot. House hosting and a parent-controlled stop switch are still being designed.</p></details>
       <details id="recoverPanel"><summary>Forgot password?</summary>
         <p>See the hint you saved, or use your one-use backup code to choose a new password.</p>
-        <form id="hintForm"><label>Username<input name="username" autocomplete="username" required></label>
+        <form id="hintForm"><label>Sign-in name<input name="username" maxlength="80" autocomplete="username" required></label>
           <button>Show my hint</button></form><p id="hintResult" role="status"></p>
-        <form id="recoverForm"><label>Username<input name="username" autocomplete="username" required></label>
+        <form id="recoverForm"><label>Sign-in name<input name="username" maxlength="80" autocomplete="username" required></label>
           <label>Backup code<input name="code" autocomplete="off" required></label>
           <label>New password<input name="password" type="password" minlength="15" autocomplete="new-password" required></label>
           <label>Repeat new password<input name="again" type="password" minlength="15" autocomplete="new-password" required></label>
@@ -27,9 +35,9 @@
         <p class="finePrint">No backup code? On host machine, the account owner can use the local reset command in the Together instructions.</p>
       </details>
       <details><summary>Parent Two joining for the first time?</summary>
-        <p>Ask Parent One for a one-use invitation code. Choose your own password here; no message is sent for you.</p>
+        <p>Ask Parent One for a one-use invitation code. Choose your sign-in name and password here; no message is sent for you.</p>
         <form id="joinForm"><label>Invitation code<input name="code" autocomplete="off" required></label>
-          <label>Your name<input name="display_name" maxlength="80" autocomplete="name" required></label>
+          <label>Your sign-in name<input name="display_name" maxlength="80" autocomplete="username" required></label>
           <label>Your password<input name="password" type="password" minlength="15" autocomplete="new-password" required></label>
           <label>Repeat password<input name="again" type="password" minlength="15" autocomplete="new-password" required></label>
           <button>Join Together</button></form></details>
@@ -190,9 +198,13 @@
           <p class="finePrint">New expense, information, journal, handoff, and scheduling entries include their action history. Older plans and messages remain a current-state snapshot; this is not a certified record. Save files in a place you control.</p>
           <a class="downloadButton" href="/api/home/export" download="together-export.json">Download JSON</a>
           <a class="downloadButton" href="/api/home/report" target="_blank" rel="noopener noreferrer">Open printable report</a></section>
-        <section id="accountSection" class="panel" hidden><p class="eyebrow">YOUR ACCOUNT</p><h2>Password &amp; recovery</h2>
+        <section id="accountSection" class="panel" hidden><p class="eyebrow">YOUR ACCOUNT</p><h2>Sign-in &amp; recovery</h2>
+          <p id="signInName"></p>
+          <form id="nameForm"><label>Change sign-in name<input name="display_name" maxlength="80" autocomplete="username" required></label>
+            <label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label>
+            <button>Save sign-in name</button></form><p id="nameStatus" role="status"></p>
           <p>Choose a short hint and make a one-use backup code. Keep the code somewhere private. You can make a new one whenever you sign in.</p>
-          <p class="finePrint">Anyone who knows your username can request the hint. Never put your password, a child’s information, or other private details in it.</p>
+          <p class="finePrint">Anyone who knows your sign-in name can request the hint. Never put your password, a child’s information, or other private details in it.</p>
           <form id="recoverySetupForm"><label>Password hint<input name="hint" maxlength="120" placeholder="A reminder only you understand"></label>
             <label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label>
             <button>Save hint &amp; make backup code</button></form>

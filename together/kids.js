@@ -58,9 +58,9 @@ async function load(){try{state.data=await request('/api/child/state');state.csr
     if(!state.day)state.day=today();draw()}
   catch(error){if(error.status===401){$('pair').hidden=false;$('app').hidden=true}
     else $('error').textContent=error.message}}
-$('pairForm').onsubmit=async event=>{event.preventDefault();const code=new FormData(event.currentTarget).get('code');
+$('pairForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,code=new FormData(form).get('code');
   try{await request('/api/child/pair','POST',{code:String(code).trim().toLowerCase()});
-    event.currentTarget.reset();await load()}catch(error){$('error').textContent=error.message}};
+    form.reset();await load()}catch(error){$('error').textContent=error.message}};
 $('previous').onclick=()=>{state.day=shift(state.day,-7);calendar()};
 $('next').onclick=()=>{state.day=shift(state.day,7);calendar()};
 const board=$('drawing'),ctx=board.getContext('2d');

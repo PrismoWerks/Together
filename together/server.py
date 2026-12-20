@@ -148,6 +148,8 @@ class TogetherHandler(BaseHTTPRequestHandler):
         if route in ASSETS:
             name, mime = ASSETS[route]
             return self.send_bytes(200, (Path(__file__).parent / name).read_bytes(), mime)
+        if route == "/api/setup/status":
+            return self.send_json(200, {"needs_setup": self.server.store.counts()[0] == 0})
         if route == "/api/state":
             user = self.current_user()
             if not user:
@@ -220,6 +222,12 @@ class TogetherHandler(BaseHTTPRequestHandler):
         route = self.path.split("?", 1)[0]
         try:
             payload = self.json_body(1_500_000 if route == "/api/child/post" else 16384)
+            if route == "/api/setup":
+                user_id = self.server.store.create_first_parent(payload.get("display_name"),
+                                                                  payload.get("password"))
+                token, _ = self.server.store.new_session(user_id)
+                return self.send_json(201, {"ok": True},
+                    self.session_cookie("together_session", token, SESSION_SECONDS))
             if route == "/api/child/pair":
                 paired = self.server.store.consume_child_code(payload.get("code", ""))
                 if not paired:
@@ -276,6 +284,10 @@ class TogetherHandler(BaseHTTPRequestHandler):
                 return self.send_json(401, {"error": "Sign in to continue."})
             if self.headers.get("X-Together-CSRF") != user["csrf"]:
                 return self.send_json(403, {"error": "Refresh this page and try again."})
+            if route == "/api/home/account/name":
+                self.server.store.change_sign_in_name(user["id"],
+                    payload.get("current_password"), payload.get("display_name"))
+                return self.send_json(200, {"ok": True})
             if route == "/api/logout":
                 self.server.store.end_session(self.token())
                 return self.send_json(200, {"ok": True},

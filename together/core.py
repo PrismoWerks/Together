@@ -54,6 +54,21 @@ def clean_text(value: object, maximum: int, label: str, required: bool = False) 
     return value
 
 
+def sign_in_account(db: sqlite3.Connection, name: str):
+    """Resolve a public sign-in name without changing internal parent roles."""
+    key = name.strip().casefold()
+    matches = [row for row in db.execute("SELECT * FROM users")
+               if key in (row["username"].casefold(), row["display_name"].casefold())]
+    return matches[0] if len(matches) == 1 else None
+
+
+def available_sign_in_name(db: sqlite3.Connection, name: str, owner_id: int = 0) -> bool:
+    key = name.casefold()
+    return key not in ("parent_one", "parent_two") and not any(
+        row["id"] != owner_id and key == row["display_name"].casefold()
+        for row in db.execute("SELECT id,display_name FROM users"))
+
+
 class Store:
     def __init__(self, path: Path):
         self.path = Path(path)
@@ -126,12 +141,53 @@ class Store:
         with closing(self.db()) as db, db:
             if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] >= 2:
                 raise TogetherError("This pilot supports two accounts.")
+            if not available_sign_in_name(db, display_name):
+                raise TogetherError("Choose a different sign-in name.")
             try:
                 row = db.execute("INSERT INTO users(username,display_name,password_hash) VALUES (?,?,?)",
                                  (username, display_name, hashed))
             except sqlite3.IntegrityError as exc:
                 raise TogetherError("That username already exists.") from exc
             return row.lastrowid
+
+    def create_first_parent(self, display_name: object, password: object) -> int:
+        display_name = clean_text(display_name, 80, "Sign-in name", True)
+        hashed = password_hash(password)
+        with closing(self.db()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                if db.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+                    raise TogetherError("Together is already set up. Sign in instead.")
+                if not available_sign_in_name(db, display_name):
+                    raise TogetherError("Choose a different sign-in name.")
+                user = db.execute("INSERT INTO users(username,display_name,password_hash) VALUES(?,?,?)",
+                                  ("parent_one", display_name, hashed))
+                db.commit()
+                return user.lastrowid
+            except sqlite3.IntegrityError as exc:
+                db.rollback()
+                raise TogetherError("Together is already set up. Sign in instead.") from exc
+            except TogetherError:
+                db.rollback()
+                raise
+
+    def change_sign_in_name(self, user_id: int, current_password: object, name: object) -> None:
+        name = clean_text(name, 80, "Sign-in name", True)
+        if not isinstance(current_password, str):
+            raise TogetherError("Enter your current password.")
+        with closing(self.db()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                user = db.execute("SELECT password_hash FROM users WHERE id=?", (user_id,)).fetchone()
+                if not user or not password_matches(current_password, user["password_hash"]):
+                    raise TogetherError("Current password was not recognized.")
+                if not available_sign_in_name(db, name, user_id):
+                    raise TogetherError("Choose a different sign-in name.")
+                db.execute("UPDATE users SET display_name=? WHERE id=?", (name, user_id))
+                db.commit()
+            except TogetherError:
+                db.rollback()
+                raise
 
     def counts(self) -> tuple[int, int]:
         with closing(self.db()) as db:
@@ -179,36 +235,42 @@ class Store:
                                  (hashlib.sha256(code.encode()).hexdigest(), int(time.time()))).fetchone()
                 if not row or row[0] != "parent_two" or db.execute("SELECT COUNT(*) FROM users").fetchone()[0] != 1:
                     raise TogetherError("Invitation code expired or incorrect.")
+                if not available_sign_in_name(db, display_name):
+                    raise TogetherError("Choose a different sign-in name.")
                 user = db.execute("INSERT INTO users(username,display_name,password_hash) VALUES(?,?,?)",
                                   ("parent_two", display_name, hashed))
                 db.execute("DELETE FROM parent_invites WHERE username='parent_two'")
                 db.commit()
                 return user.lastrowid
-            except (TogetherError, sqlite3.IntegrityError):
+            except sqlite3.IntegrityError:
                 db.rollback()
                 raise TogetherError("Invitation code expired or incorrect.")
+            except TogetherError:
+                db.rollback()
+                raise
 
     def authenticate(self, username: str, password: str) -> dict | None:
-        if (not isinstance(username, str) or len(username) > 40
+        if (not isinstance(username, str) or len(username) > 80
                 or not isinstance(password, str) or len(password) > 256):
             return None
-        username = username.strip().lower()
+        username = username.strip().casefold()
         now = int(time.time())
         with closing(self.db()) as db:
+            row = sign_in_account(db, username)
+            attempt_key = row["username"] if row else username
             attempt = db.execute("SELECT window_start,attempts FROM login_attempts WHERE username=?",
-                                 (username,)).fetchone()
+                                 (attempt_key,)).fetchone()
             if attempt and attempt['window_start'] > now - 900 and attempt['attempts'] >= 10:
                 return None
-            row = db.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
         valid = password_matches(password, row['password_hash'] if row else DUMMY_HASH)
         with closing(self.db()) as db, db:
             if row and valid:
-                db.execute("DELETE FROM login_attempts WHERE username=?", (username,))
+                db.execute("DELETE FROM login_attempts WHERE username=?", (attempt_key,))
             else:
                 db.execute("INSERT INTO login_attempts VALUES(?,?,1) ON CONFLICT(username) DO UPDATE SET "
                            "window_start=CASE WHEN window_start<? THEN excluded.window_start ELSE window_start END, "
                            "attempts=CASE WHEN window_start<? THEN 1 ELSE attempts+1 END",
-                           (username, now, now - 900, now - 900))
+                           (attempt_key, now, now - 900, now - 900))
         if row and valid:
             return {"id": row["id"], "username": row["username"], "display_name": row["display_name"]}
         return None
@@ -227,12 +289,12 @@ class Store:
             db.execute("DELETE FROM password_recovery WHERE user_id=?", (row["id"],))
 
     def recovery_hint(self, username: object) -> str:
-        if not isinstance(username, str) or len(username) > 40:
+        if not isinstance(username, str) or len(username) > 80:
             return ""
         with closing(self.db()) as db:
-            row = db.execute("""SELECT r.hint FROM password_recovery r
-                JOIN users u ON u.id=r.user_id WHERE u.username=?""",
-                (username.strip().lower(),)).fetchone()
+            account = sign_in_account(db, username)
+            row = db.execute("SELECT hint FROM password_recovery WHERE user_id=?",
+                             (account["id"],)).fetchone() if account else None
         return row["hint"] if row else ""
 
     def configure_recovery(self, user_id: int, current_password: object, hint: object) -> str:
@@ -257,25 +319,25 @@ class Store:
         return code
 
     def recover_password(self, username: object, code: object, new_password: object) -> None:
-        if (not isinstance(username, str) or len(username) > 40
+        if (not isinstance(username, str) or len(username) > 80
                 or not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", code)):
-            raise TogetherError("Backup code or username was not recognized.")
+            raise TogetherError("Backup code or sign-in name was not recognized.")
         if not isinstance(new_password, str) or len(new_password) > 256:
             raise TogetherError("Choose a password under 257 characters.")
         hashed = password_hash(new_password)
         digest = hashlib.sha256(code.encode()).hexdigest()
         with closing(self.db()) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("""SELECT u.id,r.code_hash FROM users u
-                LEFT JOIN password_recovery r ON r.user_id=u.id WHERE u.username=?""",
-                (username.strip().lower(),)).fetchone()
+            account = sign_in_account(db, username)
+            row = db.execute("SELECT code_hash FROM password_recovery WHERE user_id=?",
+                             (account["id"],)).fetchone() if account else None
             stored = row["code_hash"] if row and row["code_hash"] else "0" * 64
             if not hmac.compare_digest(digest, stored):
                 db.rollback()
-                raise TogetherError("Backup code or username was not recognized.")
-            db.execute("UPDATE users SET password_hash=? WHERE id=?", (hashed, row["id"]))
-            db.execute("UPDATE password_recovery SET code_hash='' WHERE user_id=?", (row["id"],))
-            db.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))
+                raise TogetherError("Backup code or sign-in name was not recognized.")
+            db.execute("UPDATE users SET password_hash=? WHERE id=?", (hashed, account["id"]))
+            db.execute("UPDATE password_recovery SET code_hash='' WHERE user_id=?", (account["id"],))
+            db.execute("DELETE FROM sessions WHERE user_id=?", (account["id"],))
             db.commit()
 
     def new_session(self, user_id: int) -> tuple[str, str]:
