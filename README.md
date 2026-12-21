@@ -12,6 +12,16 @@ Captured from the public Together source running with a fictional family calenda
 
 ![Together calendar showing fictional family plans and overnight rotations](docs/screenshots/overview.png)
 
+### More screenshots
+
+Select an image to view it at full size.
+
+| Week calendar and daily plans | Agreed schedule and change requests |
+| --- | --- |
+| [![Week calendar and daily plans](docs/screenshots/weekly-calendar.png)](docs/screenshots/weekly-calendar.png) | [![Agreed schedule and change requests](docs/screenshots/overnight-rotation.png)](docs/screenshots/overnight-rotation.png) |
+| **Fictional child messages and parent notes** | **Shared meal proposals** |
+| [![Fictional child messages and parent notes](docs/screenshots/shared-messages.png)](docs/screenshots/shared-messages.png) | [![Shared meal proposals](docs/screenshots/shared-meals.png)](docs/screenshots/shared-meals.png) |
+
 ## Run a fictional demo
 
 Use Python 3.12. From the repository root:
