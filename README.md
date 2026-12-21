@@ -2,6 +2,8 @@
 
 Together is a local, two parent family planning pilot. It includes a month calendar, a parent-approved one- or two-week overnight rotation, shared plans and decisions, meal slots, child messages, schedule change and vacation requests, private or shared busy blocks, expenses, family information, journal entries, exchange handoffs, and parent scoped JSON and printable exports. See the [feature roadmap](FEATURE_ROADMAP.md) for the OFW comparison and Google integration order, and [scheduling research](SCHEDULING_RESEARCH.md) for the event planning needs.
 
+**Status:** Public source preview. You can run the standalone fictional demo below. Packaged public beta downloads are still pending. Follow [Releases](https://github.com/PrismoWerks/Together/releases) for updates.
+
 This repository contains source and fictional sample data. It does not contain a live family's database, credentials, messages, photos, or backups. Runtime data defaults to `~/.local/share/together/` (or `$XDG_DATA_HOME/together/`). Set `TOGETHER_DATA_DIR` to use another directory outside the checkout. The app serves on `127.0.0.1` by default.
 
 ## Run a fictional demo
@@ -28,9 +30,9 @@ Open `http://127.0.0.1:8767/` and choose a sign-in name and password in the setu
 
 Google Calendar links open reviewable event drafts; they do not write events automatically. Google Drive and Docs links are pointers and do not change the document's sharing permissions. Automatic Calendar or Tasks sync, independent Google connections for both parents, reliable emergency notification, and remote hosting are not implemented. Urgent requests require the contact method in the family's own plan.
 
-Supperlist is an optional local meal connection. Each parent must use their own Supperlist account. This pilot's connector expects a Supperlist service on the same computer at `127.0.0.1:8766`; a remote or two household deployment needs a separate integration design.
+[Kuche](https://github.com/PrismoWerks/Kuche) grew out of Supperlist, the optional local meal connection. Each parent must use their own Supperlist account. This pilot's connector expects a Supperlist service on the same computer at `127.0.0.1:8766`; a remote or two household deployment needs a separate integration design.
 
-## Prismo Home integration
+## [Prismo Home](https://github.com/PrismoWerks/Home) integration
 
 `integrations/home/` contains an optional desktop view adapter. `PRISMO_HOME_CHECKOUT` can explicitly select a compatible Home checkout for read-only calendar context. Together's accounts, plans, and messages use its own SQLite store, including when Home is selected. The local Together service runs from a separate private development checkout; this public checkout is not the installed service. See [SOURCE_MIGRATION.md](SOURCE_MIGRATION.md) before moving an existing installation. The standalone demo is the supported path for trying this public source.
 
@@ -49,3 +51,7 @@ This is a pilot, not a hosted service or a replacement for a required communicat
 ## Demo concept
 
 This [fictional Pepperwick family concept image](https://github.com/user-attachments/assets/ccd6d583-4e10-4e86-97fd-844a3ec54f57) illustrates a possible direction. It is not a capture of the current local pilot.
+
+## More from PrismoWerks
+
+Explore [Home, Together, Kuche and PrismoCade](https://github.com/PrismoWerks) in the PrismoWerks product family.
