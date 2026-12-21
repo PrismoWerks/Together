@@ -6,6 +6,12 @@ Together is a local, two parent family planning pilot. It includes a month calen
 
 This repository contains source and fictional sample data. It does not contain a live family's database, credentials, messages, photos, or backups. Runtime data defaults to `~/.local/share/together/` (or `$XDG_DATA_HOME/together/`). Set `TOGETHER_DATA_DIR` to use another directory outside the checkout. The app serves on `127.0.0.1` by default.
 
+## Preview
+
+Captured from the public Together source running with a fictional family calendar and sample plans.
+
+![Together calendar showing fictional family plans and overnight rotations](docs/screenshots/overview.png)
+
 ## Run a fictional demo
 
 Use Python 3.12. From the repository root:
@@ -47,10 +53,6 @@ The HTTP tests bind a loopback socket. `together/preview_parent_ui.py` is an opt
 ## Current limits
 
 This is a pilot, not a hosted service or a replacement for a required communication channel. The overnight rotation is a shared baseline; it does not model exchange times, holidays, or one-off custody exceptions yet. The model has fixed internal roles, and child display names are not configurable yet. It has no general sign-up, tested multi-device deployment, automatic Google sync, or verified child device pairing on hardware. Exports are snapshots of visible records, not certified or tamper-proof records.
-
-## Demo concept
-
-This [fictional Pepperwick family concept image](https://github.com/user-attachments/assets/ccd6d583-4e10-4e86-97fd-844a3ec54f57) illustrates a possible direction. It is not a capture of the current local pilot.
 
 ## More from PrismoWerks
 
