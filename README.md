@@ -70,7 +70,7 @@ This illustrative Home ecosystem preview of Together uses fictional data and sam
 
 [![Together in the Home ecosystem preview](docs/screenshots/ecosystem-preview.png)](https://prismowerks.github.io/Home/together.html)
 
-[Explore the product website](https://prismowerks.github.io/Home/together.html) · [Prismo Kids](https://github.com/PrismoWerks/Kids)
+[Explore the product website](https://prismowerks.github.io/Home/together.html) · [Prismo Kids](https://github.com/PrismoWerks/Kids) · [Inventor City prototype](https://prismowerks.github.io/Home/kids.html#inventor-city)
 
 ## More from PrismoWerks
 
