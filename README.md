@@ -64,6 +64,14 @@ The HTTP tests bind a loopback socket. `together/preview_parent_ui.py` is an opt
 
 This is a pilot, not a hosted service or a replacement for a required communication channel. The overnight rotation is a shared baseline; it does not model exchange times, holidays, or one-off custody exceptions yet. The model has fixed internal roles, and child display names are not configurable yet. It has no general sign-up, tested multi-device deployment, automatic Google sync, or verified child device pairing on hardware. Exports are snapshots of visible records, not certified or tamper-proof records.
 
+## Part of the PrismoWerks family
+
+This illustrative Home ecosystem preview of Together uses fictional data and sample controls. The separate product-specific screenshots above remain unchanged.
+
+[![Together in the Home ecosystem preview](docs/screenshots/ecosystem-preview.png)](https://prismowerks.github.io/Home/together.html)
+
+[Explore the product website](https://prismowerks.github.io/Home/together.html) · [Prismo Kids](https://github.com/PrismoWerks/Kids)
+
 ## More from PrismoWerks
 
-Explore [Home, Together, Kuche and PrismoCade](https://github.com/PrismoWerks) in the PrismoWerks product family.
+Explore [Home, Together, Küche, Prismo Kids and Prismocade](https://prismowerks.github.io/Home/) in the PrismoWerks product family.
