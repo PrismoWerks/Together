@@ -3,8 +3,9 @@ import hashlib
 import io
 import sqlite3
 import unittest
+from unittest.mock import patch
 
-from PIL import Image
+from PIL import Image, PngImagePlugin
 
 from together import archive
 from together import home_bridge
@@ -42,6 +43,14 @@ class ArchiveTests(unittest.TestCase):
         image = his["posts"][0]["image"]
         self.assertEqual(hashlib.sha256(base64.b64decode(image["base64"])).hexdigest(),
                          image["sha256"])
+
+    def test_oversized_picture_is_rejected_before_pixel_decode(self):
+        picture = io.BytesIO()
+        Image.new("RGB", (1201, 1)).save(picture, format="PNG")
+        data = "data:image/png;base64," + base64.b64encode(picture.getvalue()).decode()
+        with patch.object(PngImagePlugin.PngImageFile, "load", side_effect=AssertionError("decoded")):
+            with self.assertRaisesRegex(ValueError, "1200 pixels"):
+                home_bridge.together_mailbox.create_child(self.db, "child_one", "photo", "", data)
 
     def test_export_is_not_limited_to_recent_feed(self):
         plans = home_bridge.together_plans

@@ -182,6 +182,7 @@ def act(db: sqlite3.Connection, actor: str, record_id: object, action: object,
     note = _text(note, 500, "Response")
     ensure(db)
     with db:
+        db.execute("BEGIN IMMEDIATE")
         row = _row(db, record_id)
         if not row or (row["visibility"] == "private" and row["author"] != actor):
             raise ValueError("Record not found.")
@@ -221,6 +222,7 @@ def revise_info(db: sqlite3.Connection, actor: str, record_id: object, payload: 
         raise ValueError("Invalid information update.")
     ensure(db)
     with db:
+        db.execute("BEGIN IMMEDIATE")
         row = _row(db, record_id)
         if not row or row["kind"] != "info" or row["author"] != actor:
             raise ValueError("Only the author can update this information.")
@@ -240,6 +242,7 @@ def revise_handoff(db: sqlite3.Connection, actor: str, record_id: object, payloa
         raise ValueError("Invalid handoff update.")
     ensure(db)
     with db:
+        db.execute("BEGIN IMMEDIATE")
         row = _row(db, record_id)
         if not row or row["kind"] != "handoff" or row["author"] != actor:
             raise ValueError("Only the author can update this handoff.")

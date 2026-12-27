@@ -94,7 +94,7 @@ class RotationTests(unittest.TestCase):
             parenting_schedule.feed(self.db, "child_one")
 
     def test_child_only_sees_agreed_rotation_without_parent_proposal(self):
-        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, XDG_DATA_HOME=temp):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, TOGETHER_DATA_DIR=temp):
             with patch.object(home_bridge, "_source", return_value={}):
                 today = date.today()
                 monday = today - timedelta(days=today.weekday())

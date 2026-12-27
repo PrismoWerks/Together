@@ -6,6 +6,8 @@ Together is a local, two parent family planning pilot. It includes a month calen
 
 This repository contains source and fictional sample data. It does not contain a live family's database, credentials, messages, photos, or backups. Runtime data defaults to `~/.local/share/together/` (or `$XDG_DATA_HOME/together/`). Set `TOGETHER_DATA_DIR` to use another directory outside the checkout. The app serves on `127.0.0.1` by default.
 
+Keep one household per private directory. The server pairs `together.sqlite` with `home_shared.sqlite` in that directory. If you pass a custom account filename such as `--data /path/demo.sqlite`, the records file is `/path/demo.sqlite.home_shared.sqlite`. Earlier versions of `--data` used the default records directory even when the account file was elsewhere. Back up both files and verify which household owns the records before upgrading a custom setup. Together does not move or merge old files automatically.
+
 ## Preview
 
 Captured from the public Together source running with a fictional family calendar and sample plans.
@@ -44,6 +46,8 @@ TOGETHER_DATA_DIR="$HOME/.local/share/together" python3 -m together.server serve
 
 Open `http://127.0.0.1:8767/` and choose a sign-in name and password in the setup screen. There is no default password. The first parent creates a one-use invitation in the app. The other parent chooses their display name and password when accepting. An existing parent can sign in with their saved display name or internal role, then change their sign-in name under **More → Sign-in & recovery**. `parent_one` and `parent_two` remain internal roles; the current pilot supports two parent accounts and two child slots, `child_one` and `child_two`. Child-facing labels still use those generic slots. Do not commit a household's names or data to this repository. Check the audience shown on every entry before saving.
 
+To pair a child’s browser, run `python3 -m together.server pair-child child_one` with the same data directory as the server and enter the one-use code at `/kids`. A successful pairing signs the parent out of that browser. Other devices stay signed in. The child preview on the parent calendar leaves the parent account unlocked.
+
 Google Calendar links open reviewable event drafts; they do not write events automatically. Google Drive and Docs links are pointers and do not change the document's sharing permissions. Automatic Calendar or Tasks sync, independent Google connections for both parents, reliable emergency notification, and remote hosting are not implemented. Urgent requests require the contact method in the family's own plan.
 
 [Kuche](https://github.com/PrismoWerks/Kuche) grew out of Supperlist, the optional local meal connection. Each parent must use their own Supperlist account. This pilot's connector expects a Supperlist service on the same computer at `127.0.0.1:8766`; a remote or two household deployment needs a separate integration design.
@@ -55,10 +59,10 @@ Google Calendar links open reviewable event drafts; they do not write events aut
 ## Checks
 
 ```sh
-python3 -m unittest -q together.test_together together.test_home_bridge together.test_archive together.test_supperlist_connector together.test_sample_data together.test_family_features together.test_parenting_schedule together.test_migrate_local
+python3 -m unittest discover -q -s together -t .
 ```
 
-The HTTP tests bind a loopback socket. `together/preview_parent_ui.py` is an optional GTK/WebKit visual check.
+The HTTP tests bind a loopback socket. For an optional browser check, install Python Playwright and its Chromium browser, then run `python3 -m together.check_session_ui`. It uses temporary fictional accounts to check sign-out across tabs, switching parents, and pairing a child. `together/preview_parent_ui.py` is an optional GTK/WebKit visual check.
 
 ## Current limits
 

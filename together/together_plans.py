@@ -133,11 +133,11 @@ def decide(db: sqlite3.Connection, plan_id: object, actor: str, agree: object) -
         raise ValueError("Invalid decision.")
     ensure(db)
     with db:
-        row = db.execute("SELECT author,status FROM together_plans WHERE id=?", (plan_id,)).fetchone()
-        if not row or row[1] != "proposed" or row[0] == actor:
+        result = db.execute("""UPDATE together_plans SET status=?,decided_by=?,updated_at=?
+            WHERE id=? AND status='proposed' AND author<>?""",
+            ("agreed" if agree else "declined", actor, int(time.time()), plan_id, actor))
+        if not result.rowcount:
             raise ValueError("Only the other parent can decide a pending plan.")
-        db.execute("UPDATE together_plans SET status=?,decided_by=?,updated_at=? WHERE id=?",
-                   ("agreed" if agree else "declined", actor, int(time.time()), plan_id))
 
 
 def complete(db: sqlite3.Connection, plan_id: object, actor: str) -> None:
@@ -145,11 +145,10 @@ def complete(db: sqlite3.Connection, plan_id: object, actor: str) -> None:
         raise ValueError("Invalid task completion.")
     ensure(db)
     with db:
-        row = db.execute("SELECT kind,status FROM together_plans WHERE id=?", (plan_id,)).fetchone()
-        if not row or row[0] != "task" or row[1] != "agreed":
+        result = db.execute("""UPDATE together_plans SET status='done',done_by=?,updated_at=?
+            WHERE id=? AND kind='task' AND status='agreed'""", (actor, int(time.time()), plan_id))
+        if not result.rowcount:
             raise ValueError("Only an agreed task can be completed.")
-        db.execute("UPDATE together_plans SET status='done',done_by=?,updated_at=? WHERE id=?",
-                   (actor, int(time.time()), plan_id))
 
 
 def reply(db: sqlite3.Connection, plan_id: object, author: str, body: object) -> int:

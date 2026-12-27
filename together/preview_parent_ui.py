@@ -43,6 +43,8 @@ fixture = {
 html = (root / "home.html").read_text()
 html = html.replace('<link rel="stylesheet" href="/home.css">',
                     "<style>" + (root / "home.css").read_text() + "</style>")
+html = html.replace('<script src="/parent_session.js" defer></script>',
+                    "<script>" + (root / "parent_session.js").read_text() + "</script>")
 html = html.replace('<script src="/home.js" defer></script>', "")
 stub = ("window.fetch=async()=>({ok:true,status:200,json:async()=> (" +
         json.dumps(fixture) + ")});")

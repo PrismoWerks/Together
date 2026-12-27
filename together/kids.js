@@ -60,7 +60,7 @@ async function load(){try{state.data=await request('/api/child/state');state.csr
     else $('error').textContent=error.message}}
 $('pairForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,code=new FormData(form).get('code');
   try{await request('/api/child/pair','POST',{code:String(code).trim().toLowerCase()});
-    form.reset();await load()}catch(error){$('error').textContent=error.message}};
+    parentSession.changed();form.reset();await load()}catch(error){$('error').textContent=error.message}};
 $('previous').onclick=()=>{state.day=shift(state.day,-7);calendar()};
 $('next').onclick=()=>{state.day=shift(state.day,7);calendar()};
 const board=$('drawing'),ctx=board.getContext('2d');

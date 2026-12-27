@@ -1,13 +1,15 @@
 import http.client
 import json
-import sqlite3
+import os
 import stat
 import tempfile
 import threading
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
+from together import home_bridge, local_home_data
 from together.core import Store, TogetherError
 from together.server import TogetherServer
 
@@ -114,6 +116,17 @@ class StoreTests(unittest.TestCase):
             self.assertIsNone(self.store.authenticate('parent_one', 'incorrect password'))
         self.assertIsNone(self.store.authenticate('parent_one', 'a long test password 1'))
         self.assertIsNone(self.store.authenticate('Parent One', 'a long test password 1'))
+
+    def test_reset_clears_only_the_recovered_accounts_sign_in_limit(self):
+        code = self.store.configure_recovery(self.parent_one, "a long test password 1", "")
+        for name in ("parent_one", "parent_two"):
+            for _ in range(10):
+                self.assertIsNone(self.store.authenticate(name, "incorrect password"))
+        self.store.recover_password("Parent One", code, "new fictional password")
+        self.assertIsNotNone(self.store.authenticate("parent_one", "new fictional password"))
+        self.assertIsNone(self.store.authenticate("parent_two", "a long test password 2"))
+        self.store.reset_password("parent_two", "other fictional password")
+        self.assertIsNotNone(self.store.authenticate("Parent Two", "other fictional password"))
 
     def test_password_reset_keeps_records_and_ends_existing_session(self):
         item = self.make_item(self.parent_one)
@@ -249,17 +262,11 @@ class HttpTests(unittest.TestCase):
         _, headers, _ = self.call("POST", "/api/login", {
             "username": "parent_one", "password": "a long test password 1"})
         cookie = headers["Set-Cookie"].split(";", 1)[0]
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "home.sqlite"
-            with sqlite3.connect(path) as db:
-                from together import home_bridge
-                home_bridge.together_plans.create(db, "parent_one", "note", "Shared note")
-                home_bridge.together_plans.create(db, "parent_two", "meal", "Private meal",
-                    day="2027-01-12", meal_visibility="private", meal_for="self")
-            with patch("together.server.home_bridge.home_data.database",
-                       side_effect=lambda: sqlite3.connect(path)):
-                status, headers, data = self.call("GET", "/api/home/export",
-                                                     headers={"Cookie": cookie})
+        with closing(local_home_data.database(self.store.path.with_name("home_shared.sqlite"))) as db:
+            home_bridge.together_plans.create(db, "parent_one", "note", "Shared note")
+            home_bridge.together_plans.create(db, "parent_two", "meal", "Private meal",
+                day="2027-01-12", meal_visibility="private", meal_for="self")
+        status, headers, data = self.call("GET", "/api/home/export", headers={"Cookie": cookie})
         self.assertEqual(status, 200)
         self.assertIn("attachment", headers["Content-Disposition"])
         self.assertEqual([row["title"] for row in data["plans"]], ["Shared note"])
@@ -346,6 +353,18 @@ class HttpTests(unittest.TestCase):
                                  {"Cookie": cookie})
         self.assertEqual(status, 403)
 
+    def test_pairing_signs_out_only_the_parent_session_on_this_browser(self):
+        parent = self.store.authenticate("parent_one", "a long test password 1")
+        tablet, _ = self.store.new_session(parent["id"])
+        laptop, _ = self.store.new_session(parent["id"])
+        headers = {"Cookie": "together_session=" + tablet}
+        self.assertEqual(self.call("POST", "/api/child/pair", {"code": ""}, headers)[0], 401)
+        self.assertIsNotNone(self.store.session(tablet))
+        code = self.store.pair_child_code("child_one")
+        self.assertEqual(self.call("POST", "/api/child/pair", {"code": code}, headers)[0], 200)
+        self.assertEqual(self.call("GET", "/api/home/state", headers=headers)[0], 401)
+        self.assertIsNotNone(self.store.session(laptop))
+
     def test_public_proxy_host_uses_secure_cookie_and_exact_origin(self):
         self.server.public_origin = "https://together.example.org"
         self.server.public_host = "together.example.org"
@@ -361,12 +380,46 @@ class HttpTests(unittest.TestCase):
         status, _, _ = self.call("GET", "/", headers={"Host": "wrong.example"})
         self.assertEqual(status, 403)
 
+    def test_custom_databases_in_one_directory_have_separate_records(self):
+        path = self.store.path.with_name("demo.sqlite")
+        with TogetherServer(("127.0.0.1", 0), Store(path)) as demo:
+            self.assertEqual(demo.records_path, path.with_name("demo.sqlite.home_shared.sqlite"))
+            self.assertNotEqual(demo.records_path, self.server.records_path)
+
+    def test_server_uses_its_own_records_for_parents_children_and_exports(self):
+        other_root = Path(self.temp.name) / "other"
+        with patch.dict(os.environ, TOGETHER_DATA_DIR=str(other_root)), \
+             patch.object(home_bridge, "_source", return_value={}):
+            with closing(local_home_data.database()) as db:
+                home_bridge.together_plans.create(db, "parent_one", "note", "Other household")
+                home_bridge.together_mailbox.create_child(db, "child_one", "note", "Other tablet")
+
+            token, csrf = self.store.new_session(self.store.authenticate(
+                "parent_one", "a long test password 1")["id"])
+            parent = {"Cookie": "together_session=" + token, "X-Together-CSRF": csrf}
+            self.assertEqual(self.call("POST", "/api/home/plan",
+                {"kind": "note", "title": "Local household"}, parent)[0], 201)
+            code = self.store.pair_child_code("child_one")
+            _, token, csrf = self.store.consume_child_code(code)
+            child = {"Cookie": "together_child=" + token, "X-Together-CSRF": csrf}
+            self.assertEqual(self.call("POST", "/api/child/post",
+                {"kind": "note", "body": "Local tablet", "child": "child_two"}, child)[0], 201)
+            for route in ("/api/home/state", "/api/home/export", "/api/child/state"):
+                status, _, data = self.call("GET", route, headers=child if "child" in route else parent)
+                self.assertEqual(status, 200)
+                self.assertEqual([(r["child"], r["body"]) for r in data["posts"]],
+                                 [("child_one", "Local tablet")])
+                if "child" not in route:
+                    self.assertEqual([r["title"] for r in data["plans"]], ["Local household"])
+            with closing(local_home_data.database()) as db:
+                self.assertEqual([r["title"] for r in home_bridge.together_plans.parent_feed(db)],
+                                 ["Other household"])
+                self.assertEqual([r["body"] for r in home_bridge.together_mailbox.parent_feed(db)],
+                                 ["Other tablet"])
+
     def test_parent_plan_round_trip_and_child_isolation(self):
         self.store.add_user("parent_two", "Parent Two", "a long test password 2")
-        path = Path(self.temp.name) / "home.sqlite"
-        with patch("together.server.home_bridge.home_data.database",
-                   side_effect=lambda: sqlite3.connect(path)), \
-             patch("together.server.home_bridge._source", return_value={}):
+        with patch.object(home_bridge, "_source", return_value={}):
             status, headers, _ = self.call("POST", "/api/login", {
                 "username": "parent_one", "password": "a long test password 1"})
             self.assertEqual(status, 200)

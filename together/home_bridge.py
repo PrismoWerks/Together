@@ -95,11 +95,11 @@ def calendar_projection(viewer: str = "parent_one") -> dict:
                 source_available=bool(data))
 
 
-def snapshot(username: str) -> dict:
+def snapshot(username: str, records_path: Path | None = None) -> dict:
     if username not in ("parent_one", "parent_two"):
         raise ValueError("A parent account is required.")
     view = calendar_projection(username)
-    with closing(home_data.database()) as db:
+    with closing(home_data.database(records_path)) as db:
         today = datetime.now().astimezone().date()
         rotation_rows = parenting_schedule.calendar_rows(
             db, (today - timedelta(days=30)).isoformat(),
@@ -114,19 +114,19 @@ def snapshot(username: str) -> dict:
             view["calendar"] = [row for row in view["calendar"] if row["source"] != "Parenting schedule"]
         view["calendar"] = sorted(view["calendar"] + rotation_rows
                                   + together_plans.calendar_rows(db, username)
-                                  + schedule_requests.calendar_rows(db, username),
+                                  + schedule_requests.calendar_from_feed(view["schedule_requests"]),
                                   key=lambda row: (row["date"], row["title"]))
         view["source_available"] = view["source_available"] or bool(rotation_rows)
     return view
 
 
-def child_snapshot(child: str) -> dict:
+def child_snapshot(child: str, records_path: Path | None = None) -> dict:
     if child not in together_mailbox.CHILDREN:
         raise ValueError("Unknown child.")
     # Only the explicit family calendar projection and approved child mailbox.
     view = calendar_projection("child")
     calendar = [row for row in view["calendar"] if not row["child"] or row["child"].lower() == child]
-    with closing(home_data.database()) as db:
+    with closing(home_data.database(records_path)) as db:
         today = datetime.now().astimezone().date()
         rotation_rows = parenting_schedule.calendar_rows(
             db, (today - timedelta(days=30)).isoformat(),

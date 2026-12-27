@@ -76,18 +76,24 @@ function openPlan(row){
   target.scrollIntoView({behavior:'smooth',block:'center'});
   target.focus({preventScroll:true});
 }
+parentSession.watch(()=>!!state.data);
 async function request(path,method='GET',payload){
   const options={method,credentials:'same-origin',headers:{}};
   if(payload!==undefined){options.headers['Content-Type']='application/json';options.body=JSON.stringify(payload)}
   if(method!=='GET'&&path!=='/api/login'&&path!=='/api/setup'&&path!=='/api/home/accept-invite')
     options.headers['X-Together-CSRF']=state.csrf;
   const response=await fetch(path,options);const data=await response.json();
+  if(response.status===401&&state.data)parentSession.leave();
   if(!response.ok)throw Object.assign(new Error(data.error||'Request failed.'),{status:response.status});
+  if(['/api/login','/api/logout','/api/setup','/api/home/accept-invite','/api/recovery/reset'].includes(path))
+    parentSession.changed();
   return data;
 }
 function visibleEvents(){const rows=state.data?.calendar||[];
   const query=$('calendarSearch').value.trim().toLowerCase();
   return rows.filter(row=>{
+    if(state.profile.startsWith('child_')&&
+       !['Kids calendar','Parenting schedule','Together rotation'].includes(row.source))return false;
     if(state.profile!=='family'&&(row.source==='Together'||
         (row.child&&row.child.toLowerCase()!==state.profile)))return false;
     if(row.child==='child_one'&&!$('filterChildOne').checked)return false;
@@ -555,7 +561,7 @@ function draw(){
     $('learning').replaceChildren(node('h2',`${names[state.profile]} · ${weekday} / ${spanishDays[weekday]}`),
       node('p','Count the dots on your week / Cuenta los puntos'),
       node('p','Find something blue / Busca algo azul 🔵'),
-      node('small','Parent preview on an unlocked account. Tablet child access is not enabled yet.'));
+      node('small','Parent preview on an unlocked account. Use /kids to pair a child’s tablet.'));
   }else{
     drawPosts();drawPlans();drawMeals();drawFamilyRecords();drawRotations();drawScheduleRequests();
   }
@@ -563,7 +569,9 @@ function draw(){
   applyView();
 }
 async function load(){
-  try{state.data=await request('/api/home/state');state.csrf=state.data.csrf;
+  try{const data=await request('/api/home/state');
+    if(state.csrf&&state.csrf!==data.csrf){parentSession.leave();return}
+    state.data=data;state.csrf=data.csrf;
     Object.assign(names,state.data.parent_names||{});
     if(!state.day)state.day=today();draw()}
   catch(error){if(error.status===401){
@@ -689,7 +697,10 @@ $('planForm').onsubmit=async event=>{event.preventDefault();const form=event.cur
     $('plansDrawer').open=true;
     $('planStatus').textContent='Plan saved, waiting for the other parent’s answer.';
     await load()}catch(error){$('planStatus').textContent=error.message}};
-$('logout').onclick=async()=>{try{await request('/api/logout','POST',{})}finally{state.data=null;state.csrf='';await load()}};
+$('logout').onclick=async()=>{
+  try{await request('/api/logout','POST',{});parentSession.leave()}
+  catch(error){$('error').textContent='Sign-out failed. '+error.message}
+};
 $('previous').onclick=()=>{state.day=state.mode==='month'?moveMonth(state.day,-1):
   shift(state.day,state.mode==='schedule'?-state.scheduleDays:state.mode==='day'?-1:-7);drawCalendar()};
 $('next').onclick=()=>{state.day=state.mode==='month'?moveMonth(state.day,1):

@@ -21,7 +21,7 @@ class HomeBridgeTests(unittest.TestCase):
                                                  "def active_sources(data): return data\n")
             (source / "home_data.py").write_text("def database(): raise AssertionError('Wrong store')\n")
             env = {**os.environ, "PRISMO_HOME_CHECKOUT": str(source),
-                   "XDG_DATA_HOME": str(root / "data")}
+                   "TOGETHER_DATA_DIR": str(root / "data")}
             code = ("from together import home_bridge\n"
                     "with home_bridge.home_data.database() as db:\n"
                     "  assert db.execute('SELECT count(*) FROM together_plans').fetchone()[0] == 0\n"
@@ -31,7 +31,7 @@ class HomeBridgeTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_parent_meal_sources_and_private_plans_are_isolated(self):
-        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, XDG_DATA_HOME=temp):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, TOGETHER_DATA_DIR=temp):
             with patch.object(home_bridge, "_source", return_value={"family": {"kids": {
                 "meals": {"available": True, "recipes": [{"title": "Private recipe"}],
                           "kids_slots": [{"date": "2026-12-19", "child": "Child One",
@@ -49,7 +49,7 @@ class HomeBridgeTests(unittest.TestCase):
                 self.assertNotIn("Private recipe", str(parent_two))
 
     def test_child_projection_excludes_parent_drafts_and_private_feed(self):
-        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, XDG_DATA_HOME=temp):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, TOGETHER_DATA_DIR=temp):
             with patch.object(home_bridge, "_source", return_value={
                 "generated_at": 10,
                 "schedule": {"items": [{"title": "Private finances", "scope": "personal"}]},

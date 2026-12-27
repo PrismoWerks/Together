@@ -139,6 +139,7 @@ class Store:
             raise TogetherError("Username may use letters, numbers, underscores, or hyphens.")
         hashed = password_hash(password)
         with closing(self.db()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] >= 2:
                 raise TogetherError("This pilot supports two accounts.")
             if not available_sign_in_name(db, display_name):
@@ -206,6 +207,7 @@ class Store:
         code = secrets.token_urlsafe(24)
         now = int(time.time())
         with closing(self.db()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM users WHERE username='parent_two'").fetchone():
                 raise TogetherError("Parent Two already has an account.")
             if not db.execute("SELECT 1 FROM users WHERE username='parent_one'").fetchone():
@@ -287,6 +289,7 @@ class Store:
             db.execute("UPDATE users SET password_hash=? WHERE id=?", (hashed, row["id"]))
             db.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))
             db.execute("DELETE FROM password_recovery WHERE user_id=?", (row["id"],))
+            db.execute("DELETE FROM login_attempts WHERE username=?", (username,))
 
     def recovery_hint(self, username: object) -> str:
         if not isinstance(username, str) or len(username) > 80:
@@ -338,6 +341,7 @@ class Store:
             db.execute("UPDATE users SET password_hash=? WHERE id=?", (hashed, account["id"]))
             db.execute("UPDATE password_recovery SET code_hash='' WHERE user_id=?", (account["id"],))
             db.execute("DELETE FROM sessions WHERE user_id=?", (account["id"],))
+            db.execute("DELETE FROM login_attempts WHERE username=?", (account["username"],))
             db.commit()
 
     def new_session(self, user_id: int) -> tuple[str, str]:
@@ -376,15 +380,20 @@ class Store:
                        (hashlib.sha256(code.encode()).hexdigest(), child, now + 600))
         return code
 
-    def consume_child_code(self, code: str) -> tuple[str, str, str] | None:
+    def consume_child_code(self, code: str, parent_token: str = "") -> tuple[str, str, str] | None:
         if not isinstance(code, str) or not re.fullmatch("[a-f0-9]{16}", code):
             return None
-        now = int(time.time())
         with closing(self.db()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            now = int(time.time())
             row = db.execute("SELECT child FROM child_pairings WHERE code_hash=? AND expires>?",
                              (hashlib.sha256(code.encode()).hexdigest(), now)).fetchone()
             if not row:
                 return None
+            # Handing this browser to a child ends only its own adult session.
+            if parent_token:
+                db.execute("DELETE FROM sessions WHERE token_hash=?",
+                           (hashlib.sha256(parent_token.encode()).hexdigest(),))
             db.execute("DELETE FROM child_pairings WHERE code_hash=?",
                        (hashlib.sha256(code.encode()).hexdigest(),))
             token = secrets.token_urlsafe(32)

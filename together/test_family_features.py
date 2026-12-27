@@ -92,6 +92,9 @@ class SchedulingTests(unittest.TestCase):
         self.assertEqual(other["id"], id_)
         self.assertEqual(other["private_note"], "")
         self.assertEqual(other["reason"], "")
+        self.assertEqual(other["events"], [])
+        self.assertNotIn("Employer and shift", str(archive.build(self.db, "parent_two")))
+        self.assertIn("Employer and shift", str(archive.build(self.db, "parent_one")))
         _, overlap = schedule_requests.create(self.db, "parent_two", dict(type="change",
             start_day="2027-01-15", child="both", reason="work",
             current_plan="Friday pickup", proposed_plan="Pickup at 5:30"))
@@ -99,6 +102,16 @@ class SchedulingTests(unittest.TestCase):
         hidden, _ = schedule_requests.create(self.db, "parent_one", dict(type="busy",
             start_day="2027-01-16", share_busy=False, private_note="Private"))
         self.assertNotIn(hidden, {r["id"] for r in schedule_requests.feed(self.db, "parent_two")})
+
+    def test_calendar_reuses_viewer_history_and_includes_last_supported_day(self):
+        for day in ("2027-02-01", "9999-12-31"):
+            schedule_requests.create(self.db, "parent_one", dict(
+                type="vacation", start_day=day, proposed_plan="Visit the library"))
+        requests = schedule_requests.feed(self.db, "parent_two")
+        rows = schedule_requests.calendar_from_feed(requests)
+        self.assertEqual([row["date"] for row in rows], ["9999-12-31", "2027-02-01"])
+        for request in requests:
+            self.assertEqual([e["snapshot"]["id"] for e in request["events"]], [request["id"]])
 
     def test_decline_never_changes_original_plan_and_silence_is_pending(self):
         id_, _ = schedule_requests.create(self.db, "parent_one", dict(type="vacation",
@@ -137,17 +150,12 @@ class FamilyHttpTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         root = Path(self.temp.name)
-        self.data_path = root / "home.sqlite"
         self.store = Store(root / "auth" / "together.sqlite")
         self.store.add_user("parent_one", "Parent One", "a long test password 1")
         self.store.add_user("parent_two", "Parent Two", "a long test password 2")
         self.source_patch = patch.object(home_bridge, "_source", return_value={})
         self.source_patch.start()
         self.addCleanup(self.source_patch.stop)
-        self.db_patch = patch.object(home_bridge.home_data, "database",
-                                     side_effect=lambda: sqlite3.connect(self.data_path))
-        self.db_patch.start()
-        self.addCleanup(self.db_patch.stop)
         self.server = TogetherServer(("127.0.0.1", 0), self.store)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()

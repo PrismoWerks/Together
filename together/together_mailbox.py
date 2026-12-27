@@ -45,9 +45,9 @@ def _clean_image(data: str | None) -> bytes | None:
         raise ValueError("Image is too large. Choose a smaller picture.")
     try:
         with Image.open(io.BytesIO(raw)) as image:
-            image.load()
             if image.format != "PNG" or image.width > 1200 or image.height > 1200:
                 raise ValueError("Choose a PNG image up to 1200 pixels per side.")
+            image.load()
             clean = image.convert("RGB")
             output = io.BytesIO()
             clean.save(output, format="PNG", optimize=True)
@@ -97,11 +97,11 @@ def decide(db: sqlite3.Connection, post_id: int, approver: str, approve: bool) -
         raise ValueError("Invalid approval.")
     ensure(db)
     with db:
-        row = db.execute("SELECT author,state FROM together_posts WHERE id=?", (post_id,)).fetchone()
-        if not row or row[1] != "pending_parent" or row[0] == approver:
+        result = db.execute("""UPDATE together_posts SET state=?,approved_by=?
+            WHERE id=? AND state='pending_parent' AND author<>?""",
+            ("approved" if approve else "declined", approver, post_id, approver))
+        if not result.rowcount:
             raise ValueError("Only the other parent can decide a pending message.")
-        db.execute("UPDATE together_posts SET state=?,approved_by=? WHERE id=? AND state='pending_parent'",
-                   ("approved" if approve else "declined", approver, post_id))
 
 
 def _rows(db: sqlite3.Connection, where: str, params: tuple) -> list[dict]:

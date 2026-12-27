@@ -139,22 +139,30 @@ def feed(db: sqlite3.Connection, viewer: str) -> list[dict]:
     return result
 
 
+def approved_patterns(db: sqlite3.Connection, through: str) -> list[tuple]:
+    """Read the rotation history once for a batch of schedule requests."""
+    ensure(db)
+    return [(_day(day), weeks, json.loads(owners), rotation_id)
+            for rotation_id, day, weeks, owners in db.execute("""SELECT id,effective_day,weeks,overnights
+                FROM together_rotations WHERE status IN ('agreed','superseded')
+                AND effective_day<=? ORDER BY effective_day,id""", (through,))]
+
+
 def overnights_between(db: sqlite3.Connection, start_day: str, end_day: str) -> list[dict]:
     """Project only approved patterns, choosing the latest effective one per day."""
+    return project_overnights(approved_patterns(db, end_day), start_day, end_day)
+
+
+def project_overnights(patterns: list[tuple], start_day: str, end_day: str) -> list[dict]:
     start = date.fromisoformat(start_day)
     end = date.fromisoformat(end_day)
     if end < start or (end - start).days > 730:
         raise ValueError("Choose a range of two years or less.")
-    ensure(db)
-    patterns = [(_day(day), weeks, json.loads(owners), rotation_id)
-                for rotation_id, day, weeks, owners in db.execute("""SELECT id,effective_day,weeks,overnights
-                    FROM together_rotations WHERE status IN ('agreed','superseded')
-                    AND effective_day<=? ORDER BY effective_day,id""", (end_day,))]
     result = []
-    day = start
     index = 0
     current = None
-    while day <= end:
+    for offset in range((end - start).days + 1):
+        day = start + timedelta(days=offset)
         while index < len(patterns) and patterns[index][0] <= day:
             current = patterns[index]
             index += 1
@@ -162,7 +170,6 @@ def overnights_between(db: sqlite3.Connection, start_day: str, end_day: str) -> 
             anchor, weeks, owners, rotation_id = current
             result.append({"date": day.isoformat(), "owner": owners[(day - anchor).days % (weeks * 7)],
                            "rotation_id": rotation_id})
-        day += timedelta(days=1)
     return result
 
 

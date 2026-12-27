@@ -101,13 +101,11 @@ def conflicts(db: sqlite3.Connection, actor: str, start: str, end: str,
               ignore_id: int = 0) -> list[dict]:
     """Explain overlaps without exposing the other parent's private shift notes."""
     result = []
-    rows = db.execute("""SELECT id,type,author,start_day,end_day,start_time,end_time,status,share_busy
+    rows = db.execute("""SELECT type,author,start_day,end_day,start_time,end_time
         FROM together_schedule_requests WHERE id!=? AND start_day<=? AND end_day>=?
-        AND status NOT IN ('declined','withdrawn') ORDER BY start_day,id""",
-        (ignore_id, end, start)).fetchall()
-    for id_, kind, owner, day, last, start_time, end_time, status, share_busy in rows:
-        if kind == "busy" and owner != actor and not share_busy:
-            continue
+        AND status NOT IN ('declined','withdrawn') AND (type!='busy' OR author=? OR share_busy=1)
+        ORDER BY start_day,id LIMIT 30""", (ignore_id, end, start, actor))
+    for kind, owner, day, last, start_time, end_time in rows:
         result.append({"type": "busy" if kind == "busy" else "request",
                        "day": day, "end_day": last,
                        "message": "Your busy block" if kind == "busy" and owner == actor else
@@ -117,13 +115,14 @@ def conflicts(db: sqlite3.Connection, actor: str, start: str, end: str,
                        "end_time": end_time if kind == "busy" else ""})
     try:
         rows = db.execute("""SELECT day,title FROM together_plans WHERE day BETWEEN ? AND ?
-            AND status='agreed' AND kind='event' ORDER BY day,id""", (start, end)).fetchall()
+            AND status='agreed' AND kind='event' ORDER BY day,id LIMIT ?""",
+            (start, end, 30 - len(result))).fetchall()
     except sqlite3.OperationalError:
         rows = []
     for day, title in rows:
         result.append({"type": "agreed_plan", "day": day, "end_day": day,
                        "message": f"Agreed plan: {title[:120]}"})
-    return result[:30]
+    return result
 
 
 def create(db: sqlite3.Connection, actor: str, payload: dict) -> tuple[int, list[dict]]:
@@ -192,6 +191,7 @@ def respond(db: sqlite3.Connection, actor: str, request_id: object,
     note = _text(note, 500, "Response")
     ensure(db)
     with db:
+        db.execute("BEGIN IMMEDIATE")
         row = _row(db, request_id)
         if not row or row["type"] == "busy":
             raise ValueError("Request not found.")
@@ -224,45 +224,49 @@ def feed(db: sqlite3.Connection, viewer: str) -> list[dict]:
     if viewer not in PARENTS:
         raise ValueError("Parent sign-in required.")
     ensure(db)
-    rows = db.execute(f"SELECT {','.join(FIELDS)} FROM together_schedule_requests ORDER BY id DESC").fetchall()
-    result = []
-    for values in rows:
-        row = dict(zip(FIELDS, values))
+    rows = [dict(zip(FIELDS, values)) for values in db.execute(f"""SELECT {','.join(FIELDS)}
+        FROM together_schedule_requests WHERE type!='busy' OR author=? OR share_busy=1
+        ORDER BY id DESC""", (viewer,))]
+    history = {}
+    for request_id, actor, action, note, snapshot, at in db.execute("""
+            SELECT e.request_id,e.actor,e.action,e.note,e.snapshot,e.created_at
+            FROM together_schedule_events e JOIN together_schedule_requests r ON r.id=e.request_id
+            WHERE r.type!='busy' OR r.author=? ORDER BY e.id""", (viewer,)):
+        history.setdefault(request_id, []).append(dict(actor=actor, action=action, note=note,
+                                                       created_at=at, snapshot=json.loads(snapshot)))
+    through = max((row["end_day"] for row in rows if row["type"] != "busy"), default=None)
+    patterns = parenting_schedule.approved_patterns(db, through) if through else []
+    for row in rows:
+        row["events"] = history.get(row["id"], [])
         if row["type"] == "busy":
-            if row["author"] != viewer and not row["share_busy"]:
-                continue
             if row["author"] != viewer:
-                row["reason"] = ""
-                row["private_note"] = ""
-                row["child"] = "both"
-        events = []
-        if row["type"] != "busy" or row["author"] == viewer:
-            events = [dict(actor=a, action=action, note=note, created_at=at,
-                           snapshot=json.loads(snapshot))
-                      for a, action, note, snapshot, at in db.execute("""SELECT actor,action,note,snapshot,created_at
-                          FROM together_schedule_events WHERE request_id=? ORDER BY id""", (row["id"],))]
-        row["events"] = events
-        row["normal_overnights"] = (parenting_schedule.overnights_between(
-            db, row["start_day"], row["end_day"]) if row["type"] != "busy" else [])
-        row["conflicts"] = conflicts(db, viewer, row["start_day"], row["end_day"], row["id"]) if row["type"] != "busy" else []
-        result.append(row)
-    return result
+                row.update(reason="", private_note="", child="both")
+            row.update(normal_overnights=[], conflicts=[])
+            continue
+        row["normal_overnights"] = parenting_schedule.project_overnights(
+            patterns, row["start_day"], row["end_day"])
+        row["conflicts"] = conflicts(db, viewer, row["start_day"], row["end_day"], row["id"])
+    return rows
 
 
 def calendar_rows(db: sqlite3.Connection, viewer: str) -> list[dict]:
+    return calendar_from_feed(feed(db, viewer))
+
+
+def calendar_from_feed(requests: list[dict]) -> list[dict]:
     rows = []
-    for item in feed(db, viewer):
+    for item in requests:
         if item["type"] == "busy" or item["status"] in ("declined", "withdrawn"):
             continue
         label = "Agreed" if item["status"] == "agreed" else "Proposed"
         title = ("Urgent change" if item["type"] == "emergency" else
                  "Vacation" if item["type"] == "vacation" else "Schedule change")
-        day = date.fromisoformat(item["start_day"])
+        start = date.fromisoformat(item["start_day"])
         last = date.fromisoformat(item["end_day"])
-        while day <= last:
+        for offset in range((last - start).days + 1):
+            day = start + timedelta(days=offset)
             rows.append(dict(date=day.isoformat(), title=f"{label}: {title}",
                              child="" if item["child"] == "both" else item["child"],
                              source="Together scheduling", request_id=item["id"],
                              status=item["status"], detail=item["proposed_plan"][:200]))
-            day += timedelta(days=1)
     return rows

@@ -64,7 +64,7 @@ class LocalMigrationTests(unittest.TestCase):
             with closing(sqlite3.connect(destination / "together.sqlite")) as db:
                 self.assertEqual(db.execute("SELECT username FROM users").fetchone()[0], "parent_one")
                 self.assertEqual(db.execute("SELECT count(*) FROM sessions").fetchone()[0], 1)
-            with patch.dict(os.environ, XDG_DATA_HOME=str(root)), patch.object(home_bridge, "_source", return_value={}):
+            with patch.dict(os.environ, TOGETHER_DATA_DIR=str(destination)), patch.object(home_bridge, "_source", return_value={}):
                 first = home_bridge.snapshot("parent_one")
                 second = home_bridge.snapshot("parent_two")
                 child = home_bridge.child_snapshot("child_one")

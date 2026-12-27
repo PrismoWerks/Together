@@ -17,7 +17,10 @@ async function request(path,method='GET',payload=null){
   if(method!=='GET'&&path!=='/api/login')options.headers['X-Together-CSRF']=state.csrf;
   const response=await fetch(path,options);
   const data=await response.json();
+  if(response.status===401&&state.user)parentSession.leave();
   if(!response.ok)throw new Error(data.error||'Request failed.');
+  if(['/api/login','/api/logout'].includes(path))
+    parentSession.changed();
   return data;
 }
 function element(tag,className='',text=''){
@@ -140,8 +143,11 @@ function render(){
   if(!items.length)list.append(element('p','empty',state.page==='mine'?'Your private Home is empty. Add a note, task, or plan when you want to.':'Nothing here yet. Add a plan, question, update, or check-in when it would help.'));
   else items.forEach(item=>list.append(renderItem(item)));
 }
+parentSession.watch(()=>!!state.user);
 async function refresh(){
-  try{const data=await request('/api/state');Object.assign(state,data);render()}
+  try{const data=await request('/api/state');
+    if(state.csrf&&data.csrf!==state.csrf){parentSession.leave();return}
+    Object.assign(state,data);render()}
   catch(error){state.user=null;state.items=[];render();if(!error.message.includes('Sign in'))notice(error.message)}
 }
 $('#loginForm').addEventListener('submit',async event=>{
@@ -150,7 +156,7 @@ $('#loginForm').addEventListener('submit',async event=>{
   catch(error){notice(error.message)}
 });
 $('#signOut').addEventListener('click',async()=>{
-  try{await request('/api/logout','POST',{});state.user=null;state.items=[];render();notice('Signed out.')}
+  try{await request('/api/logout','POST',{});parentSession.leave()}
   catch(error){notice(error.message)}
 });
 $('#navigation').addEventListener('click',event=>{
